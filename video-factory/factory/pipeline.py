@@ -182,7 +182,18 @@ class Producer:
         total, done = len(script["scenes"]), len(script["scenes"]) - len(todo)
 
         def one(s):
-            speak(Gemini(self.eid), s["narration"], nar["voice"], nar["style"], adir / f"scene_{s['id']:02d}.wav")
+            # record, then listen back: re-record (max twice) if words were skipped or changed
+            g = Gemini(self.eid)
+            out = adir / f"scene_{s['id']:02d}.wav"
+            for attempt in range(3):
+                speak(g, s["narration"], nar["voice"], nar["style"], out)
+                try:
+                    score = qc.clip_matches(g.transcribe(out.read_bytes(), label="voice check"), s["narration"])
+                except Exception:
+                    return  # checking is best-effort; final QC checks again
+                if score >= 0.85:
+                    return
+                db.log("info", f"Narration for scene {s['id']} matched {score:.0%}; re-recording", self.eid)
 
         with ThreadPoolExecutor(max_workers=4) as ex:
             for fut in as_completed([ex.submit(one, s) for s in todo]):

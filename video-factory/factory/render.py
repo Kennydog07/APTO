@@ -18,6 +18,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+try:  # OpenCV makes camera moves ~10x faster; PIL is the fallback
+    import cv2
+    cv2.setNumThreads(1)  # we already use one process per CPU core
+except Exception:  # pragma: no cover
+    cv2 = None
+
 from .config import FONTS, ffmpeg_exe
 
 
@@ -63,8 +69,10 @@ class Renderer:
         self.font_title = str(FONTS / tl["fonts"]["title"])
         self.font_body = str(FONTS / tl["fonts"]["body"])
         self._images = {}
+        self._src_arrays = {}
         self._sprites = {}
         self._maps = self._make_maps()
+        self._fmap = np.repeat(self._maps[0].astype(np.float32) / 256.0, 3, axis=2)
         self.bug = self._make_bug()
 
     # ------------------------------------------------------------ assets
@@ -154,6 +162,15 @@ class Renderer:
         d_, e = vw / self.W * math.sin(rot), vh / self.H * math.cos(rot)
         c = cx - a * self.W / 2 - b * self.H / 2
         f_ = cy - d_ * self.W / 2 - e * self.H / 2
+        if cv2 is not None:
+            arr = self._src_arrays.get(shot["image"])
+            if arr is None:
+                arr = np.asarray(src)
+                self._src_arrays = {shot["image"]: arr, **{k: v for k, v in list(self._src_arrays.items())[-3:]}}
+            M = np.array([[a, b, c], [d_, e, f_]], np.float64)
+            out = cv2.warpAffine(arr, M, (self.W, self.H), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP,
+                                 borderMode=cv2.BORDER_REFLECT)
+            return Image.fromarray(out)
         return src.transform((self.W, self.H), Image.AFFINE, (a, b, c, d_, e, f_),
                              resample=Image.BICUBIC)
 
@@ -333,13 +350,15 @@ class Renderer:
             prev = self.shot_frame(shots[i - 1], t)
             im = self.composite(prev, im, tr["type"], (t - cur["start"]) / tr["dur"])
         # grain/vignette + gentle light breathing
-        arr = np.asarray(im, dtype=np.uint32)
-        m = self._maps[0]
-        arr = (arr * m) >> 8
         breath = 1.0 + 0.012 * math.sin(t * 1.7)
-        if abs(breath - 1) > 0.002:
+        if cv2 is not None:
+            arr = cv2.multiply(np.asarray(im), self._fmap, scale=breath, dtype=cv2.CV_8U)
+        else:
+            arr = np.asarray(im, dtype=np.uint32)
+            arr = (arr * self._maps[0]) >> 8
             arr = (arr * int(breath * 256)) >> 8
-        im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+            arr = np.clip(arr, 0, 255).astype(np.uint8)
+        im = Image.fromarray(arr)
         self.overlays(im, t, cur)
         return np.asarray(im)
 
@@ -468,7 +487,7 @@ def _render_segment(args):
     W, H, fps = r.W, r.H, r.fps
     cmd = [ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(fps), "-i", "pipe:0", "-c:v", "libx264", "-preset", "veryfast",
-           "-crf", "19", "-maxrate", "14M" if max(W, H) >= 1900 else "8M", "-bufsize", "28M",
+           "-crf", "20", "-maxrate", "10M", "-bufsize", "20M",
            "-pix_fmt", "yuv420p", "-g", str(fps * 2), out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:

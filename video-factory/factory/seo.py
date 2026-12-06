@@ -35,6 +35,22 @@ def ts(t: float) -> str:
     return f"{t // 60:02d}:{t % 60:02d}" if t < 3600 else f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}"
 
 
+EXCLUDED = ("youtube.com", "youtu.be", "reddit.com", "quora.com", "tiktok.com", "facebook.com", "instagram.com",
+            "pinterest.", "x.com", "twitter.com", "wikipedia.org")
+
+
+def _segmentable(word: str, vocab: set[str]) -> bool:
+    """True if `word` can be split entirely into known words (stops garbled AI hashtags)."""
+    w = word.lower()
+    ok = [True] + [False] * len(w)
+    for i in range(1, len(w) + 1):
+        for j in range(max(0, i - 20), i):
+            if ok[j] and w[j:i] in vocab:
+                ok[i] = True
+                break
+    return ok[-1]
+
+
 def pick_sources(research: dict, fc: dict, limit: int = 6) -> list[dict]:
     seen, out = set(), []
     pool = research.get("sources", []) + fc.get("sources", [])
@@ -42,6 +58,8 @@ def pick_sources(research: dict, fc: dict, limit: int = 6) -> list[dict]:
         dom = s.get("title", "") + " " + urlparse(s.get("resolved_url") or s["url"]).netloc
         return 0 if any(t in dom for t in TRUSTED) else 1
     from .research import resolve_redirect
+    pool = [s for s in pool if not any(x in (s.get("title", "") + (s.get("resolved_url") or "")).lower()
+                                       for x in EXCLUDED)]
     for s in sorted(pool, key=score):
         url = s.get("resolved_url") or s["url"]
         if "grounding-api-redirect" in url:
@@ -82,11 +100,15 @@ def make_metadata(p) -> dict:
         t = t.strip().replace("#", "")
         if t and t.lower() not in {x.lower() for x in tags} and sum(len(x) + 1 for x in tags) + len(t) < 450:
             tags.append(t)
+    vocab = set(re.findall(r"[a-z]+", (narration + " " + s["name"] + " " + " ".join(tags) + " "
+                                       + m["best_title"] + " dog dogs puppy facts behavior behaviour").lower()))
+    vocab -= {w for w in vocab if len(w) == 1 and w not in ("a",)}
     hashtags = []
     for raw in s["seo"].get("hashtags", []) + m["hashtags"]:
         for part in raw.split("#"):
             clean = re.sub(r"[^A-Za-z0-9]", "", part)
-            if 2 < len(clean) <= 30 and clean.lower() not in {h[1:].lower() for h in hashtags}:
+            if (2 < len(clean) <= 30 and clean.lower() not in {h[1:].lower() for h in hashtags}
+                    and _segmentable(clean, vocab)):
                 hashtags.append("#" + clean)
     hashtags = hashtags[:5]
     chapters = []

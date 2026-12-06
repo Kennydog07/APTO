@@ -266,6 +266,6 @@ def build_mix(total: float, narration: list[tuple[float, Path]], sfx_events: lis
     tmp = out.with_suffix(".raw.wav")
     write_wav(tmp, mix / max(1.0, float(np.abs(mix).max())))
     subprocess.run([ffmpeg_exe(), "-v", "error", "-y", "-i", str(tmp), "-af",
-                    "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", str(SR), str(out)], check=True)
+                    "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.8:attack=2:release=60:level=false", "-ar", str(SR), str(out)], check=True)
     tmp.unlink(missing_ok=True)
     return {"voice_peak": float(np.abs(voice).max()), "music_db": music_db}

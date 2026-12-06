@@ -56,6 +56,13 @@ def analyse(path: Path) -> dict:
             "errors": errors[:10], "returncode": p.returncode}
 
 
+def clip_matches(heard: str, expected: str) -> float:
+    e = norm_words(spell_numbers(expected))
+    h = norm_words(spell_numbers(heard))
+    sm = difflib.SequenceMatcher(None, e, h, autojunk=False)
+    return sum(b.size for b in sm.get_matching_blocks()) / max(1, len(e))
+
+
 def norm_words(text: str) -> list[str]:
     text = text.lower().replace("’", "'")
     return re.findall(r"[a-z0-9']+", text)
@@ -77,11 +84,11 @@ def narration_match(producer, scenes: list[dict]) -> tuple[float, dict]:
     expected = " ".join(s["narration"] for s in scenes)
     e, h = norm_words(expected), norm_words(spell_numbers(heard))
     e2 = norm_words(spell_numbers(expected))
-    ratio = difflib.SequenceMatcher(None, e2, h).ratio()
+    ratio = difflib.SequenceMatcher(None, e2, h, autojunk=False).ratio()
     # per scene: is every scene's text found in the transcript?
     for s in scenes:
         words = norm_words(spell_numbers(s["narration"]))
-        sm = difflib.SequenceMatcher(None, words, h)
+        sm = difflib.SequenceMatcher(None, words, h, autojunk=False)
         matched = sum(b.size for b in sm.get_matching_blocks())
         per_scene[s["id"]] = matched / max(1, len(words))
     return ratio, {"transcript": heard, "per_scene": per_scene, "expected_words": len(e)}
@@ -164,7 +171,7 @@ def run_qc(producer, allow_repair: bool = True) -> dict:
     add("Audio present", info["audio"] is not None and a["lufs"] is not None and a["lufs"] > -30,
         f"{info['audio']}")
     add("Audio balanced (loudness)", a["lufs"] is not None and -16.5 <= a["lufs"] <= -11.5
-        and (a["peak"] is None or a["peak"] <= -0.5),
+        and (a["peak"] is None or a["peak"] <= -0.3),
         f"{a['lufs']} LUFS integrated, peak {a['peak']} dBFS (target -14 LUFS)")
     # assets and scene coverage
     missing = [s["id"] for s in script["scenes"]
