@@ -20,6 +20,13 @@
 [functions.scheduled-scan]
   schedule = "0 * * * *"
 
+# ---------- keep the video factory (local Windows app) off the public site ----------
+[[redirects]]
+  from = "/video-factory/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # ---------- original aptotools redirects ----------
 [[redirects]]
   from = "/business.html"
