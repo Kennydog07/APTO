@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block body %}
+<h1>YouTube Connection</h1>
+<div class="card">
+  <p>Status: {% if st.connected %}<b class="pass">Connected</b> to channel <b>{{ st.channel }}</b>{% else %}<b class="fail">Not connected</b>{% endif %}</p>
+  {% if st.error %}<p class="small fail">{{ st.error }}</p>{% endif %}
+  <div class="help">
+  <b>One-time setup (about 10 minutes — full steps with pictures in docs/INSTALL.md):</b>
+  <ol>
+   <li>Go to <b>console.cloud.google.com</b>, create a project, and enable <b>YouTube Data API v3</b>.</li>
+   <li>Under <b>Google Auth Platform</b>, set up the consent screen (External) and add your own Google account as a <b>test user</b>.</li>
+   <li>Create an <b>OAuth client</b> of type <b>Desktop app</b> and download its JSON file.</li>
+   <li>Upload that file below, then click <b>Connect</b> and approve in the browser window.</li>
+  </ol></div>
+  <form method="post" enctype="multipart/form-data" class="row" style="margin-top:12px">
+    <input type="hidden" name="action" value="secret">
+    <div><label>OAuth client file (client_secret….json) {% if st.client_secret %}<span class="pass">✔ saved</span>{% endif %}</label><input type="file" name="file" accept=".json" required></div>
+    <div style="flex:0"><button class="sec">Save file</button></div></form>
+  <p>
+   <form class="inline" method="post"><input type="hidden" name="action" value="connect"><button {{ 'disabled' if not st.client_secret }}>Connect</button></form>
+   {% if st.connected %}<form class="inline" method="post"><input type="hidden" name="action" value="disconnect"><button class="sec">Disconnect</button></form>{% endif %}
+  </p>
+  <p class="small">Your password never passes through the Factory. The sign-in token is stored only on this PC (data/youtube_token.json).</p>
+</div>
+<h2>Published videos</h2>
+<table><tr><th>Episode</th><th>Status</th><th>URL</th></tr>{% for e in published %}<tr><td><a href="{{ url_for('episode_page', eid=e.id) }}">{{ e.title }}</a></td><td>{{ e.message }}</td><td><a href="{{ e.youtube_url }}" target="_blank">{{ e.youtube_url }}</a></td></tr>{% else %}<tr><td colspan=3>Nothing uploaded yet.</td></tr>{% endfor %}</table>
+{% endblock %}

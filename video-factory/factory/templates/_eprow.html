@@ -1,0 +1,8 @@
+<tr data-ep="{{ e.id }}">
+  <td>#{{ e.number or '' }}{% if e.parent_id %}<div class="small">Short of #{{ e.parent_id }}</div>{% endif %}</td>
+  <td><a href="{{ url_for('episode_page', eid=e.id) }}"><b>{{ e.title or e.topic }}</b></a><div class="small">{{ e.series_name }} · {{ e.format }}</div></td>
+  <td><span class="status s-{{ e.status }}" data-s="{{ e.status }}">{{ e.status }}</span>
+      <div class="bar"><i style="width: {{ (e.progress*100)|round }}%"></i></div><div class="small msg">{{ e.message or '' }}</div></td>
+  <td>${{ '%.2f' % e.cost }}</td>
+  <td>{% if e.youtube_url %}<a href="{{ e.youtube_url }}" target="_blank">YouTube ↗</a>{% endif %}</td>
+</tr>

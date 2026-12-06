@@ -1,0 +1,74 @@
+{
+  "slug": "why-dogs-do-that",
+  "name": "Why Dogs Do That",
+  "tagline": "The real reasons behind your dog's strangest habits",
+  "subject": "Dog behaviour explained with science: why dogs do the things owners notice every day (habits, body language, senses, instincts, history). Not medical diagnosis.",
+  "audience": "Adult dog owners and dog lovers, UK and US, all ages 18+. Not made for kids.",
+  "language": "en-GB",
+  "narrator": {
+    "voice": "Charon",
+    "style": "Read aloud in a warm, friendly British RP accent, speaking quickly and energetically like a YouTube presenter:"
+  },
+  "mascot": {
+    "name": "Biscuit",
+    "description": "Biscuit, a small scruffy wheaten-coloured terrier-mix dog with a wiry coat, one floppy left ear and one upright right ear, big warm brown eyes, a dark brown nose and a teal neckerchief tied around the neck. Friendly, curious and a little cheeky.",
+    "appears_in": [
+      "hook",
+      "tip",
+      "end"
+    ]
+  },
+  "style": {
+    "image_style": "2D storybook illustration, soft gouache and watercolour texture on warm paper, clean dark-brown ink outlines, gentle shading, cosy and charming, children's-picture-book quality but made for adults, cinematic composition, warm soft lighting",
+    "palette": "cream #FFF4E0, terracotta #E07A5F, sage teal #3D9A8B, honey #F2CC8F, ink #2B2D42",
+    "avoid": "full-bleed artwork with no border, no frame, no blank panel, no paper margin; no text, no letters, no words, no logos, no watermark, no photorealism, no 3D render, no gore, nothing frightening",
+    "colors": {
+      "paper": "#FFF4E0",
+      "accent": "#E07A5F",
+      "accent2": "#3D9A8B",
+      "highlight": "#F2CC8F",
+      "ink": "#2B2D42"
+    },
+    "fonts": {
+      "caption": "Inter-Black.otf",
+      "title": "Inter-Black.otf",
+      "body": "Inter-Bold.otf"
+    }
+  },
+  "branding": {
+    "bug_text": "WHY DOGS DO THAT",
+    "intro_text": "Why Dogs Do That",
+    "outro_line": "Follow for more Why Dogs Do That.",
+    "end_card_text": "More dog mysteries every week",
+    "episode_label": "WHY DOGS DO THAT · #{number:03d}"
+  },
+  "music": {
+    "mood": "warm, playful, gentle",
+    "key": "C",
+    "bpm": 96,
+    "volume_db": -21
+  },
+  "rules": [
+    "Never diagnose illness or give medical treatment advice. Health-adjacent topics end with: if it is sudden, new or constant, ask your vet.",
+    "Every factual claim must be supported by a reputable source (veterinary schools, kennel clubs, peer-reviewed research, RSPCA, AKC, Dogs Trust, PDSA).",
+    "Say 'scientists think' or 'one theory is' when the science is not settled.",
+    "No mention of real people or brands."
+  ],
+  "seo": {
+    "base_tags": [
+      "dogs",
+      "dog behaviour",
+      "dog behavior",
+      "why do dogs",
+      "dog facts",
+      "dog training",
+      "puppy",
+      "dog owner tips"
+    ],
+    "hashtags": [
+      "#dogs",
+      "#dogbehavior",
+      "#dogfacts"
+    ]
+  }
+}

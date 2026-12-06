@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block body %}
+<h1>Publishing Schedule &amp; Automation</h1>
+<form method="post" class="card">
+  <div class="row">
+    <div><label>Mode</label><select name="mode">
+      <option value="manual" {{ 'selected' if s.automation.mode=='manual' }}>Manual — I enter a topic and press Generate</option>
+      <option value="semi" {{ 'selected' if s.automation.mode=='semi' }}>Semi-automatic — AI suggests topics, I approve them</option>
+      <option value="full" {{ 'selected' if s.automation.mode=='full' }}>Fully automatic — AI picks topics and produces episodes</option></select></div>
+    <div><label>Series</label><select name="series_id">{% for x in series %}<option value="{{ x.id }}" {{ 'selected' if s.automation.series_id==x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row">
+    <div><label>How often</label><select name="schedule">
+      {% for k, l in [('off','Off'),('daily','One episode daily'),('three_weekly','Three episodes weekly (Mon, Wed, Fri)'),('weekly','One episode weekly (Monday)'),('custom','Custom days')] %}
+      <option value="{{ k }}" {{ 'selected' if s.automation.schedule==k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Production time</label><input type="time" name="time" value="{{ s.automation.time }}"></div>
+    <div><label>Format</label><select name="format">{% for k, f in s.formats.items() %}<option value="{{ k }}" {{ 'selected' if s.automation.format==k }}>{{ f.label }}</option>{% endfor %}</select></div>
+  </div>
+  <label>Custom days</label>
+  <div class="row">{% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<label style="flex:0;font-weight:400"><input type="checkbox" name="custom_days" value="{{ loop.index0 }}" style="width:auto" {{ 'checked' if loop.index0 in s.automation.custom_days }}> {{ d }}</label>{% endfor %}</div>
+  <label><input type="checkbox" name="make_short_from_long" style="width:auto" {{ 'checked' if s.automation.make_short_from_long }}> Also make a Short from every long episode</label>
+  <h2>Publishing</h2>
+  <div class="row">
+    <div><label>Upload as</label><select name="privacy">
+      {% for k, l in [('private','Private'),('unlisted','Unlisted'),('scheduled','Scheduled public release'),('public','Public immediately')] %}<option value="{{ k }}" {{ 'selected' if s.youtube.default_privacy==k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Public release time (for scheduled)</label><input type="time" name="publish_time" value="{{ s.youtube.publish_time }}"></div>
+  </div>
+  <label><input type="checkbox" name="auto_publish" style="width:auto" {{ 'checked' if s.youtube.auto_publish_after_qc }}> In fully automatic mode, upload automatically when every quality and fact check passes</label>
+  <p class="small">Episodes with unverified facts, licensing questions or failed checks always go to the review queue instead. Keep this PC on (the Factory window open) at production time.</p>
+  <button>Save</button>
+</form>
+<form method="post" class="card row"><input type="hidden" name="action" value="run_now"><div><b>Test the automation now</b><div class="small">Runs one scheduled slot immediately using the settings above.</div></div><div style="flex:0"><button class="sec">Run now</button></div></form>
+<h2>Scheduled releases</h2>
+<table><tr><th>Episode</th><th>Release (UTC)</th><th>Link</th></tr>{% for e in upcoming %}<tr><td>{{ e.title }}</td><td>{{ e.publish_at }}</td><td><a href="{{ e.youtube_url }}" target="_blank">{{ e.youtube_url }}</a></td></tr>{% else %}<tr><td colspan=3>None yet.</td></tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<h1>Series</h1>
+<div class="grid">{% for s in series %}<a class="stat" href="{{ url_for('series_edit', slug=s.slug) }}" style="text-decoration:none;color:inherit"><b style="font-size:18px">{{ s.name }}</b><span class="small">{{ s.tagline }}<br>Narrator: {{ s.narrator.voice }}</span></a>{% endfor %}</div>
+<h2>Create a new series</h2>
+<form method="post" class="card">
+  <p class="small">A new series copies the look and production techniques of the example series. You can change everything afterwards.</p>
+  <label>Series name</label><input name="name" required placeholder="e.g. Cat Mysteries Explained">
+  <label>What is it about?</label><textarea name="subject" required placeholder="e.g. Cat behaviour explained with science…"></textarea>
+  <label>Audience</label><input name="audience" value="Adults 18+, UK and US. Not made for kids.">
+  <label>Mascot (describe the recurring character)</label><textarea name="mascot" placeholder="e.g. Pepper, a fluffy grey cat with a yellow collar…"></textarea>
+  <label>Art style (leave empty to keep the storybook style)</label><input name="image_style">
+  <label>Narrator voice</label><select name="voice">{% for v in voices %}<option>{{ v.name }}</option>{% endfor %}</select>
+  <button>Create series</button>
+</form>
+{% endblock %}

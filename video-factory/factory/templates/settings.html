@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block body %}
+<h1>Settings</h1>
+<form method="post" class="card">
+  <h2 style="margin-top:0">Google Gemini API key</h2>
+  <p class="small">Current: {{ secrets.GEMINI_API_KEY or 'not set' }}. Get a key at <b>aistudio.google.com</b> → Get API key. Billing must be switched on for image generation. The key is stored as a Windows user environment variable, never in a file inside the app.</p>
+  <input name="gemini_key" type="password" placeholder="Paste a new key to replace the current one" autocomplete="off">
+  <h2>Monthly spending cap (US$)</h2>
+  <input name="budget" type="number" step="1" value="{{ s.monthly_budget_usd }}">
+  <p class="small">Production pauses automatically when this would be exceeded.</p>
+  <h2>Video lengths (seconds)</h2>
+  {% for k, f in s.formats.items() %}<div class="row"><div><b>{{ f.label }}</b> <span class="small">{{ f.width }}×{{ f.height }}</span></div>
+    <div><span class="small">min</span><input type="number" name="{{ k }}_min" value="{{ f.min_s }}"></div>
+    <div><span class="small">max</span><input type="number" name="{{ k }}_max" value="{{ f.max_s }}"></div></div>{% endfor %}
+  <h2>Advanced</h2>
+  <div class="row">
+    <div><span class="small">Writing model</span><input name="model_text" value="{{ s.models.text }}"></div>
+    <div><span class="small">Image model</span><input name="model_image" value="{{ s.models.image }}"></div>
+    <div><span class="small">Voice model</span><input name="model_tts" value="{{ s.models.tts }}"></div>
+    <div><span class="small">Render CPU cores (0 = auto)</span><input name="render_workers" type="number" value="{{ s.render_workers }}"></div>
+  </div>
+  <p><button>Save settings</button></p>
+</form>
+<div class="card"><b>Narrator voice</b> is chosen per series on the <a href="{{ url_for('series_page') }}">Series page</a>, where you can listen to every voice.</div>
+{% endblock %}

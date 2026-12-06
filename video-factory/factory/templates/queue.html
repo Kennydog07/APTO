@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<h1>Episode Queue</h1>
+<p class="small">Episodes are produced one at a time. Failed steps are retried automatically; you can also press Retry on an episode.</p>
+<table><tr><th>No.</th><th>Episode</th><th>Progress</th><th>Cost</th><th></th></tr>
+{% for e in eps %}{% include "_eprow.html" %}{% else %}<tr><td colspan=5>Nothing here yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

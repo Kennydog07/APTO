@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block body %}
+<h1>Production Costs</h1>
+<div class="card">
+  <h2 style="margin-top:0">Monthly running-cost calculator</h2>
+  <div class="row">
+    <div><label>Shorts per month</label><input id="n_short" type="number" value="30"></div>
+    <div><label>Standard episodes per month</label><input id="n_std" type="number" value="12"></div>
+    <div><label>Extended episodes per month</label><input id="n_ext" type="number" value="0"></div>
+    <div><label>Quality</label><select id="tier"><option value="budget">Budget</option><option value="balanced" selected>Balanced</option><option value="premium">Premium</option></select></div>
+  </div>
+  <p style="font-size:22px">Estimated: <b id="total"></b> per month</p>
+  <p class="small" id="breakdown"></p>
+  <p class="small">Your real average so far: Short {{ '$%.2f' % (avg.short.a or 0) }} ({{ avg.short.n }} made) · Standard {{ '$%.2f' % (avg.standard.a or 0) }} ({{ avg.standard.n }}) · Extended {{ '$%.2f' % (avg.extended.a or 0) }} ({{ avg.extended.n }})</p>
+</div>
+<script>
+const P = {{ s.prices|tojson }};
+function perEp(fmt, tier){
+  const img = {short:10, standard:45, extended:75}[fmt];
+  const secs = {short:60, standard:390, extended:720}[fmt];
+  const text = {short:0.03, standard:0.08, extended:0.12}[fmt];
+  const thumb = fmt==='short' ? 0 : P.image_2k;
+  const voice = secs/10*P.tts_per_10s;
+  if(tier==='budget') return text + img*0.4*P.image_1k*0.5 + voice*0.5;   // fewer, cheaper images
+  if(tier==='premium') return text*2 + img*P.image_2k + thumb + voice*2 + Math.min(24, secs*0.1)*P.video_per_second;
+  return text + img*P.image_1k + thumb + voice;
+}
+function calc(){
+  const t=document.getElementById('tier').value;
+  const a=+n_short.value*perEp('short',t), b=+n_std.value*perEp('standard',t), c=+n_ext.value*perEp('extended',t);
+  total.textContent='$'+(a+b+c).toFixed(2);
+  breakdown.textContent=`Shorts $${a.toFixed(2)} · Standard $${b.toFixed(2)} · Extended $${c.toFixed(2)}. Per episode: Short $${perEp('short',t).toFixed(2)}, Standard $${perEp('standard',t).toFixed(2)}, Extended $${perEp('extended',t).toFixed(2)}. A Short made from a long episode re-uses its research and costs a little less.`;
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc)); calc();
+</script>
+<div class="two">
+<div><h2>Actual spending</h2>
+<table><tr><th>Month</th><th>Type</th><th>US$</th></tr>{% for m in months %}<tr><td>{{ m.m }}</td><td>{{ m.kind }}</td><td>{{ '%.2f' % m.usd }}</td></tr>{% else %}<tr><td colspan=3>Nothing spent yet.</td></tr>{% endfor %}</table>
+<h2>Per episode</h2>
+<table><tr><th>Episode</th><th>Format</th><th>US$</th></tr>{% for e in per_ep %}<tr><td><a href="{{ url_for('episode_page', eid=e.id) }}">{{ e.title or e.topic }}</a></td><td>{{ e.format }}</td><td>{{ '%.2f' % e.cost }}</td></tr>{% endfor %}</table></div>
+<form method="post" class="card"><h2 style="margin-top:0">Prices used (US$)</h2><p class="small">Update these if Google changes its prices.</p>
+{% for k, v in s.prices.items() %}<label>{{ k.replace('_',' ') }}</label><input name="{{ k }}" type="number" step="0.0001" value="{{ v }}">{% endfor %}
+<p><button class="sec">Save prices</button></p></form>
+</div>
+{% endblock %}

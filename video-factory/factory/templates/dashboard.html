@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<h1>Dashboard</h1>
+<div class="grid">
+  {% for k, label in [('running','In production'),('queued','Queued'),('review','Need review'),('ready','Ready to publish'),('published','Published'),('failed','Failed')] %}
+  <div class="stat"><span class="small">{{ label }}</span><b>{{ counts[k] }}</b></div>
+  {% endfor %}
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="row">
+    <div><h2 style="margin-top:0">Make something</h2><p class="small">Type a topic, or let the AI pick one that hasn't been done before.</p></div>
+    <div style="flex:0"><a class="btn" href="{{ url_for('generate') }}">Generate Episode</a></div>
+    <div style="flex:0"><a class="btn sec" href="{{ url_for('topics') }}">Topic Ideas</a></div>
+  </div>
+</div>
+<h2>Latest episodes</h2>
+<table><tr><th>No.</th><th>Episode</th><th>Progress</th><th>Cost</th><th></th></tr>
+{% for e in eps %}{% include "_eprow.html" %}{% else %}<tr><td colspan=5>No episodes yet. Click <b>Generate Episode</b> to make your first one.</td></tr>{% endfor %}
+</table>
+<h2>Your series</h2>
+<div class="grid">{% for s in series %}<a class="stat" href="{{ url_for('series_edit', slug=s.slug) }}" style="text-decoration:none;color:inherit"><b style="font-size:18px">{{ s.name }}</b><span class="small">{{ s.tagline }}</span></a>{% endfor %}</div>
+{% endblock %}

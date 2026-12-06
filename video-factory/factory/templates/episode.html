@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% block body %}
+<div data-ep="{{ e.id }}" data-reload="1">
+<h1>#{{ e.number }} {{ (seo.title if seo else None) or e.title or e.topic }}</h1>
+<p><span class="status s-{{ e.status }}" data-s="{{ e.status }}">{{ e.status }}</span> · {{ series.name }} · {{ e.format }} · cost ${{ '%.2f' % e.cost }}
+ {% if e.youtube_url %} · <a href="{{ e.youtube_url }}" target="_blank">Open on YouTube ↗</a>{% endif %}</p>
+{% if e.status in ('queued','running') %}<div class="card"><b>In production:</b> <span class="msg">{{ e.message }}</span><div class="bar"><i style="width: {{ (e.progress*100)|round }}%"></i></div></div>
+{% else %}<p class="small msg">{{ e.message or '' }}</p>{% endif %}
+</div>
+
+{% if e.meta.review_reasons %}<div class="card" style="border-color:#f0b96b"><b>Needs your review:</b><ul>{% for r in e.meta.review_reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+<p class="small">Episodes with unverified facts or failed checks are never published automatically. Watch it, then Approve, Remake or Reject.</p></div>{% endif %}
+
+<div class="two">
+<div>
+  {% if has_video %}<video controls preload="metadata" src="{{ url_for('media', eid=e.id, name='final.mp4') }}"></video>{% endif %}
+  <div class="card" style="margin-top:12px">
+    <form class="inline" method="post" action="{{ url_for('episode_action', eid=e.id, action='approve') }}"><button class="green">Approve</button></form>
+    <form class="inline" method="post" action="{{ url_for('episode_action', eid=e.id, action='reject') }}"><button class="sec">Reject</button></form>
+    <form class="inline" method="post" action="{{ url_for('episode_action', eid=e.id, action='retry') }}"><button class="sec">Retry / Resume</button></form>
+    <form class="inline" method="post" action="{{ url_for('episode_action', eid=e.id, action='remake') }}">
+      <select name="stage" style="width:auto"><option value="script">Remake from new script</option><option value="visuals">New pictures</option><option value="voice">New narration</option><option value="render">Re-render only</option></select>
+      <button class="sec">Remake</button></form>
+    <form class="inline" method="post" action="{{ url_for('episode_action', eid=e.id, action='delete') }}" onsubmit="return confirm('Delete this episode and its files?')"><button class="danger">Delete</button></form>
+  </div>
+  {% if has_video and e.status in ('ready','approved') %}
+  <div class="card"><h2 style="margin-top:0">Publish to YouTube</h2>
+   {% if not yt %}<p>Connect your channel on the <a href="{{ url_for('youtube_page') }}">YouTube page</a> first.</p>{% else %}
+   <form method="post" action="{{ url_for('episode_action', eid=e.id, action='upload') }}" class="row">
+     <div><select name="privacy">
+       <option value="private" {{ 'selected' if settings.youtube.default_privacy=='private' }}>Private (only you)</option>
+       <option value="unlisted" {{ 'selected' if settings.youtube.default_privacy=='unlisted' }}>Unlisted (anyone with the link)</option>
+       <option value="scheduled" {{ 'selected' if settings.youtube.default_privacy=='scheduled' }}>Scheduled public release ({{ settings.youtube.publish_time }})</option>
+       <option value="public">Public now</option></select></div>
+     <div style="flex:0"><button>Upload</button></div></form>{% endif %}
+  </div>{% endif %}
+  {% if children %}<div class="card"><b>Shorts made from this episode:</b> {% for c in children %}<a href="{{ url_for('episode_page', eid=c.id) }}">#{{ c.id }} ({{ c.status }})</a> {% endfor %}</div>{% endif %}
+  {% if qc %}<div class="card"><h2 style="margin-top:0">Quality checks {% if qc.passed %}<span class="pass">✔ passed</span>{% else %}<span class="fail">✖ issues</span>{% endif %}</h2>
+   {% for c in qc.checks %}<div class="check"><span class="i {{ c.status }}">{{ '✔' if c.status=='pass' else ('!' if c.status=='warn' else '✖') }}</span><div><b>{{ c.name }}</b><div class="small">{{ c.detail }}</div></div></div>{% endfor %}
+   {% if qc.repairs %}<p class="small">Automatic repairs made: {{ qc.repairs|join(', ') }}</p>{% endif %}
+  </div>{% endif %}
+</div>
+<div>
+  {% if has_thumb %}<img class="thumb" src="{{ url_for('media', eid=e.id, name='thumbnail.jpg') }}" style="{{ 'max-height:360px' if e.format=='short' }}">
+  <p><a href="{{ url_for('media', eid=e.id, name='thumbnail.jpg') }}" download>Download thumbnail</a>{% if has_video %} · <a href="{{ url_for('media', eid=e.id, name='final.mp4') }}" download>Download video</a> · <a href="{{ url_for('media', eid=e.id, name='captions.srt') }}" download>Subtitles (.srt)</a>{% endif %}</p>{% endif %}
+  {% if seo %}<form class="card" method="post" action="{{ url_for('episode_action', eid=e.id, action='save_meta') }}">
+    <h2 style="margin-top:0">YouTube details</h2>
+    <label>Title</label><input name="title" value="{{ seo.title }}">
+    <div class="small">Other ideas: {{ seo.title_options|join(' · ') }}</div>
+    <label>Description</label><textarea name="description" rows="12">{{ seo.description }}</textarea>
+    <label>Tags</label><input name="tags" value="{{ seo.tags|join(', ') }}">
+    <p class="small">Hashtags: {{ seo.hashtags|join(' ') }} · Marked "not made for kids" and "contains AI-generated content".</p>
+    <button class="sec">Save changes</button></form>{% endif %}
+  {% if costs %}<div class="card"><b>Costs:</b> {% for c in costs %}{{ c.kind }} ${{ '%.3f' % c.usd }} ({{ c.n }}) · {% endfor %}</div>{% endif %}
+</div>
+</div>
+
+{% if script %}<div class="card"><h2 style="margin-top:0">Script</h2>
+{% for s in script.scenes %}<div class="scene"><span class="small">{{ s.section }}{% if s.chapter %} · {{ s.chapter }}{% endif %}{% if s.on_screen_text %} · on screen: "{{ s.on_screen_text }}"{% endif %}</span><br>{{ s.narration }}
+ {% if e.status not in ('queued',) %}<div class="small">🎨 {{ s.visual }}</div>{% endif %}</div>{% endfor %}</div>{% endif %}
+{% if fc %}<div class="card"><h2 style="margin-top:0">Fact check</h2>
+{% for r in fc.results %}<div class="check"><span class="i {{ 'pass' if r.verdict in ('supported','theory') else 'fail' }}">{{ '✔' if r.verdict in ('supported','theory') else '✖' }}</span><div>{{ r.claim }}<div class="small">{{ r.verdict }} — {{ r.reason }} {% if r.evidence %}({{ r.evidence }}){% endif %}</div></div></div>{% else %}<p>No factual claims.</p>{% endfor %}</div>{% endif %}
+{% if research %}<div class="card"><h2 style="margin-top:0">Sources saved for verification</h2><ol>{% for s in research.sources %}<li><a href="{{ s.resolved_url or s.url }}" target="_blank">{{ s.title }}</a></li>{% endfor %}</ol></div>{% endif %}
+{% endblock %}

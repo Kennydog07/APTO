@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{ s.name }}</h1>
+<div class="two">
+<form method="post" class="card">
+  <label>Name</label><input name="name" value="{{ s.name }}">
+  <label>Tagline</label><input name="tagline" value="{{ s.tagline }}">
+  <label>Subject</label><textarea name="subject">{{ s.subject }}</textarea>
+  <label>Audience</label><input name="audience" value="{{ s.audience }}">
+  <label>Permanent narrator</label>
+  <select name="voice">{% for v in voices %}<option value="{{ v.name }}" {{ 'selected' if v.name == s.narrator.voice }}>{{ v.name }} ({{ v.gender }}, {{ v.feel }})</option>{% endfor %}</select>
+  <label>Mascot description</label><textarea name="mascot">{{ s.mascot.description }}</textarea>
+  <label>Art style</label><textarea name="image_style">{{ s.style.image_style }}</textarea>
+  <label>Colours</label><div class="row">{% for k, v in s.style.colors.items() %}<div><span class="small">{{ k }}</span><input type="color" name="color_{{ k }}" value="{{ v }}" style="height:40px"></div>{% endfor %}</div>
+  <label>Closing line</label><input name="outro_line" value="{{ s.branding.outro_line }}">
+  <label>End card text</label><input name="end_card_text" value="{{ s.branding.end_card_text }}">
+  <label>Music volume (dB, lower = quieter)</label><input type="number" step="1" name="music_db" value="{{ s.music.volume_db }}">
+  <p><button>Save series</button></p>
+</form>
+<div>
+  <div class="card"><h2 style="margin-top:0">Mascot reference</h2>
+  {% if mascot %}<img class="thumb" src="{{ url_for('series_file', slug=s.slug, name='mascot_reference.png') }}">{% else %}<p>Not created yet — it's made automatically with the first episode.</p>{% endif %}
+  <form method="post"><input type="hidden" name="action" value="mascot"><p class="small">Every picture of the mascot is drawn from this sheet, so it stays consistent. Re-create it only if you changed the description (about $0.10).</p><button class="sec">Create new mascot sheet</button></form></div>
+  <div class="card"><h2 style="margin-top:0">Narrator samples</h2>
+  {% for v in voices %}<div class="row" style="align-items:center"><div style="flex:0;min-width:110px"><b>{{ v.name }}</b><div class="small">{{ v.gender }}, {{ v.feel }}</div></div><audio controls preload="none" src="{{ url_for('voice_sample', name=v.name) }}"></audio></div>{% endfor %}</div>
+</div></div>
+{% endblock %}

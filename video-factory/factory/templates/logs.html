@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<h1>Error Log</h1>
+<p><a href="?">All</a> · <a href="?level=error">Errors</a> · <a href="?level=warning">Warnings</a> · <a href="?level=info">Info</a></p>
+<table><tr><th>Time</th><th>Level</th><th>Episode</th><th>Message</th></tr>
+{% for r in rows %}<tr><td class="small">{{ r.time }}</td><td><span class="{{ 'fail' if r.level=='error' else ('warn' if r.level=='warning' else '') }}">{{ r.level }}</span></td>
+<td>{% if r.episode_id %}<a href="{{ url_for('episode_page', eid=r.episode_id) }}">#{{ r.episode_id }}</a>{% endif %}</td><td class="mono">{{ r.message }}</td></tr>
+{% else %}<tr><td colspan=4>Nothing logged.</td></tr>{% endfor %}</table>
+<p class="small">See docs/TROUBLESHOOTING.md for what common messages mean.</p>
+{% endblock %}

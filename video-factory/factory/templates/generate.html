@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<h1>Generate Episode</h1>
+<form method="post" class="card">
+  <label>Series</label>
+  <select name="series_id">{% for s in series %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+  <label>Topic (a question viewers would search for)</label>
+  <input name="topic" value="{{ topic }}" placeholder="e.g. Why do dogs tilt their heads when you talk?">
+  <input type="hidden" name="angle" value="{{ angle }}">
+  <label><input type="checkbox" name="auto_topic" style="width:auto"> Let the AI choose a new topic for me</label>
+  <label>Format</label>
+  <select name="format">{% for k, f in formats.items() %}<option value="{{ k }}">{{ f.label }} — {{ f.width }}×{{ f.height }}, {{ f.min_s }}–{{ f.max_s }} seconds</option>{% endfor %}</select>
+  <p class="small">Approximate cost: Short $0.40–0.80 · Standard $1.80–3.50 · Extended $3.50–6.00. Production takes about 5–10 minutes for a Short and 20–40 minutes for a long episode.</p>
+  <button>Generate</button>
+</form>
+{% endblock %}

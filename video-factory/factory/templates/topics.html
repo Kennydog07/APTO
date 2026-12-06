@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+<h1>Automatic Topic Generator</h1>
+<form method="post" class="card row">
+  <div><label>Series</label><select name="series_id">{% for s in series %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+  <div style="flex:0"><button>Suggest 8 new topics</button></div>
+</form>
+<p class="small">Approved topics are used by the schedule in Semi-Automatic and Fully Automatic mode. "Make now" starts production straight away. Ideas never repeat earlier episodes.</p>
+<table><tr><th>Topic</th><th>Status</th><th>Actions</th></tr>
+{% for t in topics %}<tr>
+ <td><b>{{ t.title }}</b><div class="small">{{ t.angle }}</div></td>
+ <td><span class="status s-{{ t.status }}">{{ t.status }}</span></td>
+ <td>{% if t.status in ('suggested','approved') %}
+   {% if t.status == 'suggested' %}<form class="inline" method="post" action="{{ url_for('topic_action', tid=t.id, action='approve') }}"><button class="green">Approve</button></form>{% endif %}
+   <form class="inline" method="post" action="{{ url_for('topic_action', tid=t.id, action='reject') }}"><button class="sec">Reject</button></form>
+   <form class="inline" method="post" action="{{ url_for('topic_action', tid=t.id, action='make') }}"><select name="format" style="width:auto"><option value="short">Short</option><option value="standard">Standard</option><option value="extended">Extended</option></select> <button>Make now</button></form>
+ {% endif %}</td></tr>
+{% else %}<tr><td colspan=3>No ideas yet. Click <b>Suggest 8 new topics</b>.</td></tr>{% endfor %}
+</table>
+{% endblock %}

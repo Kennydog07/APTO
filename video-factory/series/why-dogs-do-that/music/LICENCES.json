@@ -1,0 +1,30 @@
+{
+  "track_1.mp3": {
+    "source": "lyria",
+    "model": "lyria-3-pro-preview",
+    "prompt": "Instrumental background music for the YouTube series 'Why Dogs Do That' (warm, playful, gentle): happy and curious, bright ukulele and fingerpicked acoustic guitar, light glockenspiel, soft upright bass, gentle brushed percussion and handclaps, 105 BPM. No vocals, no singing. Mellow mix that leaves room for a narrator's voice.",
+    "created": "2026-12-06T09:41:51",
+    "licence": "Generated for this channel with Google Lyria via the Gemini API (SynthID-watermarked AI music). Original output; no third-party samples. Use governed by the Gemini API Terms of Service."
+  },
+  "track_2.mp3": {
+    "source": "lyria",
+    "model": "lyria-3-pro-preview",
+    "prompt": "Instrumental background music for the YouTube series 'Why Dogs Do That' (warm, playful, gentle): gentle and warm, nylon-string guitar, soft piano, light shaker, cosy and tender, 90 BPM. No vocals, no singing. Mellow mix that leaves room for a narrator's voice.",
+    "created": "2026-12-06T09:42:28",
+    "licence": "Generated for this channel with Google Lyria via the Gemini API (SynthID-watermarked AI music). Original output; no third-party samples. Use governed by the Gemini API Terms of Service."
+  },
+  "track_3.mp3": {
+    "source": "lyria",
+    "model": "lyria-3-pro-preview",
+    "prompt": "Instrumental background music for the YouTube series 'Why Dogs Do That' (warm, playful, gentle): playful and bouncy, pizzicato strings, ukulele, marimba, light woodblock percussion, cheeky, 110 BPM. No vocals, no singing. Mellow mix that leaves room for a narrator's voice.",
+    "created": "2026-12-06T09:42:59",
+    "licence": "Generated for this channel with Google Lyria via the Gemini API (SynthID-watermarked AI music). Original output; no third-party samples. Use governed by the Gemini API Terms of Service."
+  },
+  "track_4.mp3": {
+    "source": "lyria",
+    "model": "lyria-3-pro-preview",
+    "prompt": "Instrumental background music for the YouTube series 'Why Dogs Do That' (warm, playful, gentle): wonder and discovery, warm acoustic guitar, soft celesta, light strings pad, gentle kick, inquisitive, 96 BPM. No vocals, no singing. Mellow mix that leaves room for a narrator's voice.",
+    "created": "2026-12-06T09:43:34",
+    "licence": "Generated for this channel with Google Lyria via the Gemini API (SynthID-watermarked AI music). Original output; no third-party samples. Use governed by the Gemini API Terms of Service."
+  }
+}

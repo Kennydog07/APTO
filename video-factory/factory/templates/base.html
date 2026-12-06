@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AI YouTube Series Factory{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="paw">🐾</span> Series Factory</div>
+  <nav>
+  {% for ep, label in nav %}
+    <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep else '' }}">{{ label }}</a>
+  {% endfor %}
+  </nav>
+  <div class="spend">
+    <div class="small">Spent this month</div>
+    <div class="big">${{ '%.2f' % spend }} <span class="small">of ${{ '%.0f' % budget }}</span></div>
+    <div class="bar"><i style="width: {{ [100, (spend / budget * 100) if budget else 0]|min }}%"></i></div>
+  </div>
+</aside>
+<main>
+  {% if not has_key %}
+  <div class="flash error">No Gemini API key yet. <a href="{{ url_for('settings') }}">Add it on the Settings page</a> before generating episodes.</div>
+  {% endif %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+<script>
+// live progress for any element with data-ep
+async function poll(){
+  const els = document.querySelectorAll('[data-ep]');
+  if(!els.length) return;
+  try{
+    const r = await fetch('{{ url_for("api_episodes") }}'); const eps = await r.json();
+    const map = Object.fromEntries(eps.map(e=>[e.id,e]));
+    let reload = false;
+    els.forEach(el=>{
+      const e = map[el.dataset.ep]; if(!e) return;
+      const bar = el.querySelector('.bar i'); if(bar) bar.style.width = Math.round(e.progress*100)+'%';
+      const msg = el.querySelector('.msg'); if(msg) msg.textContent = e.message || '';
+      const st = el.querySelector('.status'); if(st){ if(st.dataset.s !== e.status && el.dataset.reload) reload = true; st.textContent = e.status; st.className = 'status s-'+e.status; }
+    });
+    if(reload) location.reload();
+  }catch(_){}
+}
+setInterval(poll, 3000);
+</script>
+</body>
+</html>
