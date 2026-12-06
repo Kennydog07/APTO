@@ -150,7 +150,10 @@ def episode_action(eid, action):
             for f in files[st]:
                 p = d / f
                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
-        for f in ("timeline.json", "final.mp4", "qc.json", "seo.json", "thumbnail.jpg", "captions.srt"):
+        redo = ["timeline.json", "final.mp4", "qc.json", "captions.srt"]
+        if stage in ("research", "script"):  # new words → new title, description and thumbnail
+            redo += ["seo.json", "thumbnail.jpg"]
+        for f in redo:
             (d / f).unlink(missing_ok=True)
         db.update_episode(eid, status="queued", progress=0, message=f"Remaking from {stage}")
         wake()

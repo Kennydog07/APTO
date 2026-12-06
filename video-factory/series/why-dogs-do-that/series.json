@@ -49,7 +49,7 @@
     "volume_db": -21
   },
   "rules": [
-    "Never diagnose illness or give medical treatment advice. Health-adjacent topics end with: if it is sudden, new or constant, ask your vet.",
+    "Never diagnose illness, name diseases or list symptoms, and never give treatment advice. Health may appear in ONE short sentence only: 'If it's sudden, new or constant, ask your vet.'",
     "Every factual claim must be supported by a reputable source (veterinary schools, kennel clubs, peer-reviewed research, RSPCA, AKC, Dogs Trust, PDSA).",
     "Say 'scientists think' or 'one theory is' when the science is not settled.",
     "No mention of real people or brands."
