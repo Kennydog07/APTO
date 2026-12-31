@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Heavy Shelling</title>
-<meta name="claude:search" content="A 3D third-person shooter played in the browser. The player steers a tortoise with a twin-barrel gun bolted to its shell around a sunny vegetable garden, fighting off rats, crows, foxes, raccoons, badgers and eagles in waves, stopping thieves who steal the veg and choosing an upgrade after each wave. Shooting vegetables drains the gun's power and makes the game more hectic, with storms, alarms and fleeing veg. It can also bite enemies up close or hide in its shell. Works with touch, or mouse and keyboard.">
+<meta name="claude:search" content="A 3D third-person shooter played in the browser. The player steers a tortoise with a twin-barrel gun bolted to its shell around a sunny vegetable garden, fighting off rats, crows, foxes, raccoons, badgers and eagles in waves, stopping thieves who steal the veg and choosing an upgrade every second wave. Shooting vegetables drains the gun's power and makes the game more hectic, with storms, alarms and fleeing veg. It can also bite enemies up close or hide in its shell. Works with touch, or mouse and keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
@@ -430,6 +430,7 @@ function music() { if (!AC || AC.state !== 'running' || mode !== 'play') return;
   while (nextT < AC.currentTime + .14) { const at = nextT - AC.currentTime, k = step % 16, tr = [0, 0, -4, -2][floor(step / 16) % 4]; tone('sawtooth', note(BASS[k] + tr), note(BASS[k] + tr), sp * .9, k % 2 && c < .15 ? 0.001 : .085, at); if (k % 4 === 0 || (c > .55 && k % 4 === 3)) tone('sine', 130, 40, .13, .42, at); if (k % 8 === 4) hiss('bandpass', 1900, 900, .1, .22, at); if (k % 2 === 0 || c > .3) hiss('highpass', 8000, 7000, .03, .07, at); if (c > .35 && k % 2 === 0) tone('square', note(BASS[(k * 5) % 16] + 36 + tr), note(BASS[(k * 5) % 16] + 36 + tr), .08, .02 + c * .03, at); step++; nextT += sp; } }
 
 /* ---------- upgrades ---------- */
+const UP_EVERY = 2; // an upgrade after every second wave
 const UPS = {
   spikes: ['Spiked shell', 'Anything that hits you gets hurt back.'], barrel: ['Extra barrel', 'Fires 25% faster.'], bite: ['Snapping jaws', 'Bites hit 60% harder and reach further.'],
   legs: ['Fast legs', 'Walk and turn 15% quicker.'], peas: ['Exploding peas', 'With an empty gun, your peas blow up. Veg are safe from the blast.'], armour: ['Thicker shell', '30 more shell, and a full heal now.'],
@@ -441,12 +442,12 @@ const maxShell = () => 100 + U.armour * 30, vegLeft = () => vegs.reduce((n, v) =
 function showUps() { spikeM.visible = U.spikes > 0; spikeM.scale.setScalar(1 + max(0, U.spikes - 1) * .06); barrelM.visible = U.barrel > 0; }
 let offer = [];
 function openPick() {
-  mode = 'pick'; releaseAll(); document.exitPointerLock?.(); const n = vegLeft(), bonus = n * 10; S.score += bonus; S.gap = .3;
+  mode = 'pick'; releaseAll(); document.exitPointerLock?.(); const n = vegLeft(), bonus = S.bonus;
   const left = Object.keys(UPS).filter(k => U[k] < 3); offer = []; while (offer.length < 3 && left.length) offer.push(left.splice(floor(random() * left.length), 1)[0]);
   if (!offer.length) return choosePick(-1);
   $('pickT').textContent = `Wave ${S.wave} cleared`; $('pickP').textContent = `${n} veg safe, ${bonus} bonus points.${S.lost ? ` ${S.lost} stolen so far.` : ''} Choose an upgrade.`; $('cards').textContent = '';
   offer.forEach((k, i) => { const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span'), e = document.createElement('em'); t.textContent = UPS[k][0]; d.textContent = UPS[k][1]; e.textContent = `Level ${U[k] + 1} of 3`; b.append(t, d, e); b.disabled = true; b.onclick = () => choosePick(i); $('cards').append(b); });
-  setTimeout(() => { for (const b of $('cards').children) b.disabled = false; }, 650); // so a thumb still mashing Fire can't pick by accident
+  setTimeout(() => { for (const b of $('cards').children) b.disabled = false; }, 1000); // so a thumb still mashing Fire can't pick by accident
   $('pick').hidden = false; $('hud').hidden = true;
 }
 function choosePick(i) { if (mode !== 'pick') return; const k = offer[i]; if (k) { U[k]++; if (k === 'armour') P.shell = maxShell(); showUps(); sfx.food(); } $('pick').hidden = true; $('hud').hidden = false; mode = 'play'; audioOn(); lock(); newWave(); }
@@ -526,7 +527,7 @@ function killVeg(v) { v.alive = false; v.m.visible = false; const y = v.y + v.ki
 function hurtP(d, x, z) { const blocked = P.duck > .6; if (blocked) { sfx.block(); d *= .1; for (let i = 0; i < 6; i++) sparks.emit(P.x, .9, P.z, rnd(-4, 4), rnd(1, 4), rnd(-4, 4), .08, .3, '#ffe0a0', 1, 9); } else { d *= min(1, .5 + S.wave * .08 + S.chaos * .5); sfx.hurt(); buzz(60); P.hurt = 1; S.shake = max(S.shake, .35); bump('shellBar'); } P.shell -= d; if (U.spikes) { const a = enemies.find(e => e.x === x && e.z === z); if (a) hurtE(a, 22 * U.spikes, V(a.x, eY(a), a.z)); } if (P.shell <= 0 && mode === 'play') over(); }
 
 /* ---------- waves ---------- */
-function newWave() { S.wave++; S.spawnLeft = 6 + S.wave * 3 + floor(S.chaos * 14); S.spawnT = .4; vegs.filter(v => !v.alive).slice(0, 3).forEach(sprout); if (S.wave > 1) { P.shell = min(maxShell(), P.shell + 25); P.power = min(100, P.power + 25); } S.gap = .9; sfx.wave(); say(`Wave ${S.wave}`, { 1: 'Stop the veg thieves', 2: 'Foxes over the fence', 3: 'Raccoons throw things', 4: 'Badger on the way', 5: 'Eagle overhead' }[S.wave] || 'Shell and power topped up'); if (S.wave % 5 === 0) spawn('eagle'); }
+function newWave() { S.wave++; S.spawnLeft = 6 + S.wave * 3 + floor(S.chaos * 14); S.spawnT = .4; vegs.filter(v => !v.alive).slice(0, 3).forEach(sprout); if (S.wave > 1) { P.shell = min(maxShell(), P.shell + 25); P.power = min(100, P.power + 25); } S.gap = 3.2; S.told = false; sfx.wave(); say(`Wave ${S.wave}`, { 1: 'Stop the veg thieves', 2: 'Foxes over the fence', 3: 'Raccoons throw things', 4: 'Badger on the way', 5: 'Eagle overhead' }[S.wave] || 'Shell and power topped up'); if (S.wave % 5 === 0) spawn('eagle'); }
 function choose() { const w = S.wave, c = S.chaos, o = [['rat', 5], ['crow', 2.5 + c * 3], ['fox', w > 1 ? 2 + w * .4 + c * 3 : c * 2], ['raccoon', w > 2 ? 1.6 + c : 0], ['badger', w > 3 ? .8 + c : 0]]; let r = random() * o.reduce((s, a) => s + a[1], 0); for (const [n, k] of o) if ((r -= k) < 0) return n; return 'rat'; }
 
 /* ---------- simulation ---------- */
@@ -612,7 +613,9 @@ const Qs = [2, 1.7, 1.4, 1.15, .9]; let ql = 0, slow = 0, frames = 0;
 function size() { const w = innerWidth, h = innerHeight, r = min(devicePixelRatio || 1, Qs[ql]); renderer.setPixelRatio(r); renderer.setSize(w, h, false); comp.setPixelRatio(r); comp.setSize(w, h); crisp.uniforms.px.value.set(1 / (w * r), 1 / (h * r)); cam.aspect = w / h; cam.fov = w < h ? 74 : lerp(68, 58, clamp(w / h - 1)); cam.updateProjectionMatrix(); sparks.u.h.value = smoke.u.h.value = h * r / (2 * Math.tan(cam.fov * PI / 360)); if (mode === 'pause') comp.render(0); }
 addEventListener('resize', size); size();
 function adapt(ms) { slow += ms; if (++frames < 50) return; const a = slow / frames; slow = frames = 0; if (a > 25 && ql < Qs.length - 1) { ql++; if (ql > 1) bloom.enabled = false; if (ql > 2 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } size(); } }
-function sim(dt) { if (mode === 'play') { stepPlayer(dt); if (mode !== 'play') return; stepEnemies(dt); if (S.spawnLeft > 0) { S.spawnT -= dt; if (S.spawnT < 0 && enemies.length < min(28, 5 + S.wave + S.chaos * 17)) { spawn(choose()); S.spawnLeft--; S.spawnT = max(.16, 1.5 - S.wave * .08 - S.chaos * 1.15) * rnd(.6, 1.3); } } else if (!enemies.length && (S.gap -= dt) < 0) { if (S.wave) openPick(); else { S.gap = .9; newWave(); } } } }
+function sim(dt) { if (mode === 'play') { stepPlayer(dt); if (mode !== 'play') return; stepEnemies(dt); if (S.spawnLeft > 0) { S.spawnT -= dt; if (S.spawnT < 0 && enemies.length < min(28, 5 + S.wave + S.chaos * 17)) { spawn(choose()); S.spawnLeft--; S.spawnT = max(.16, 1.5 - S.wave * .08 - S.chaos * 1.15) * rnd(.6, 1.3); } } else if (!enemies.length) {
+  if (S.wave && !S.told) { S.told = true; const n = vegLeft(), up = S.wave % UP_EVERY === 0; S.bonus = n * 10; S.score += S.bonus; sfx.saved(); say(`Wave ${S.wave} cleared`, `${n} veg safe, +${S.bonus}. ${up ? 'Upgrade coming up' : 'Upgrade after the next wave'}`, 2.8); }
+  if ((S.gap -= dt) < 0) { if (S.wave && S.wave % UP_EVERY === 0) openPick(); else newWave(); } } } }
 let last = 0;
 function frame(t) { requestAnimationFrame(frame); const ms = t - last; last = t; if (document.hidden) return; if (mode === 'pause') { return; } const dt = min(.05, ms / 1000 || .016); if (ms < 200) adapt(ms); sim(dt); stepVeg(dt); stepFx(dt); pose(dt, t / 1000); if (mode === 'play') hud(dt); music(); comp.render(dt); }
 
