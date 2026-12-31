@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Heavy Shelling</title>
-<meta name="claude:search" content="A 3D third-person shooter played in the browser. The player steers a tortoise with a twin-barrel gun bolted to its shell around a sunny vegetable garden, fighting off rats, crows, foxes, raccoons, badgers and eagles in waves. Shooting vegetables drains the gun's power and makes the game more hectic, with storms, alarms and fleeing veg. It can also bite enemies up close or hide in its shell. Works with touch, or mouse and keyboard.">
+<meta name="claude:search" content="A 3D third-person shooter played in the browser. The player steers a tortoise with a twin-barrel gun bolted to its shell around a sunny vegetable garden, fighting off rats, crows, foxes, raccoons, badgers and eagles in waves, stopping thieves who steal the veg and choosing an upgrade after each wave. Shooting vegetables drains the gun's power and makes the game more hectic, with storms, alarms and fleeing veg. It can also bite enemies up close or hide in its shell. Works with touch, or mouse and keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
@@ -52,9 +52,9 @@ h1,h2,.num,#msg b{font-family:"Bowlby One",Impact,"Arial Black",sans-serif;font-
 #stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;box-shadow:inset 0 0 0 3px #f4efdf60;background:#0d152660}
 #stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#f4efdfb0}
 #pauseB{pointer-events:auto;min-width:44px;height:44px;border:0;background:#0d1526a0;color:var(--ink);border-radius:8px;font:700 15px "Barlow Semi Condensed",sans-serif;padding:0 12px;margin-top:6px}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,56px);overflow:auto;touch-action:pan-y;
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;padding:clamp(18px,5vw,56px);overflow:auto;touch-action:pan-y;
   background:linear-gradient(#1c2a1000 30%,#1a240ed9 85%)}
-.screen>*{max-width:620px}
+.screen>*{max-width:620px;flex:none}.screen:before{content:"";margin-top:auto}
 h1{font-size:clamp(42px,9vw,92px);line-height:.95;margin:0 0 12px}
 h2{font-size:clamp(32px,6vw,56px);line-height:1;margin:0 0 10px}
 .screen p{margin:0 0 12px;font-size:18px;text-shadow:0 1px 4px #000}
@@ -66,6 +66,14 @@ h2{font-size:clamp(32px,6vw,56px);line-height:1;margin:0 0 10px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:520px){#radar{width:72px;height:72px}#mid .num{font-size:28px}#mid div,.bar span{font-size:13px}#left{width:30vw}}
 @media(max-height:420px){#fire{bottom:16px;width:88px;height:88px}#duck{bottom:12px;right:122px;width:64px;height:64px}#bite{bottom:114px;right:30px;width:64px;height:64px}h1{font-size:44px}}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:900px!important;width:100%}
+.cards button{text-align:left;min-height:150px;padding:16px;border:0;border-radius:10px;background:#f4efdf;color:#1e2a10;font:500 17px/1.3 "Barlow Semi Condensed","Arial Narrow",sans-serif;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+.cards button:disabled{opacity:.45}
+.cards b{font-size:22px;line-height:1.1}.cards em{font-style:normal;font-weight:700;margin-top:auto;color:#8a4b00}
+.opts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-bottom:14px;font-size:17px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:44px}.opts input{accent-color:var(--amber)}.opts input[type=checkbox]{width:24px;height:24px}.opts input[type=range]{width:130px;height:32px}
+#mid .safe{color:#dff5b8}.safe.bump{animation:bump .35s}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.cards button{min-height:84px;padding:12px 14px}.cards em{margin-top:0}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -78,7 +86,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="bar" id="powerBar"><span>Power <em></em></span><i><i></i></i></div>
     <div class="bar" id="chaosBar"><span>Veg killed <em></em></span><i><i></i></i></div>
   </div>
-  <div id="mid"><div id="waveT">Wave 1</div><div class="num" id="leftN">0</div><div>enemies left</div></div>
+  <div id="mid"><div id="waveT">Wave 1</div><div class="num" id="leftN">0</div><div>enemies left</div><div class="safe" id="safe"></div></div>
   <div id="right"><canvas id="radar" width="184" height="184"></canvas><div class="num" id="score">0</div><button id="pauseB">Pause</button></div>
   <div id="cross"></div>
   <div id="msg"><b></b><span></span></div>
@@ -87,10 +95,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div>
 <div class="screen" id="title">
   <h1 class="out">Heavy Shelling</h1>
-  <p>Defend the veg patch from everything that eats tortoises. Don't shoot the vegetables: each one you kill drains your gun, and the garden gets angrier.</p>
-  <p class="keys" id="keys"></p>
+  <p>Fight off the predators and stop them stealing your veg. Don't shoot the veg yourself: it drains your gun and makes the garden angrier.</p>
+  <p class="keys" id="keys"></p><div class="opts" id="opts"><label id="autoL"><input type="checkbox" id="auto">Auto-fire</label><label id="vibL"><input type="checkbox" id="vib">Vibration</label><label>Turn speed <input type="range" id="turn" min="0.5" max="1.7" step="0.1"></label></div>
   <div class="row"><button class="go" id="start" disabled>Loading garden</button><button class="go alt" id="sound">Sound on</button></div>
 </div>
+<div class="screen" id="pick" hidden><h2 class="out" id="pickT"></h2><p id="pickP"></p><div class="cards" id="cards"></div></div>
 <div class="screen" id="over" hidden>
   <h2 class="out" id="overT"></h2><p id="overP"></p>
   <div class="row"><button class="go" id="again">Play again</button></div>
@@ -358,6 +367,7 @@ function spawn(type, near) {
   const a = near ?? rnd(0, 4), k = floor(a) % 4, off = rnd(-18, 18), sx = [0, 1, 0, -1][k], sz = [1, 0, -1, 0][k];
   if (T.fly) { const an = rnd(0, 2 * PI); e.x = P.x + cos(an) * 34; e.z = P.z + sin(an) * 34; e.y = T.boss ? 14 : 9; e.ang = an; e.st = 'circle'; e.stT = rnd(1.5, 4); if (T.boss) sfx.eagle(); }
   else { e.x = sx * 24.5 + (sx ? 0 : off); e.z = sz * 24.5 + (sz ? 0 : off); e.st = 'leap'; e.stT = 0; e.dx = -sx * 6; e.dz = -sz * 6; e.yaw = atan2(sx, sz); }
+  e.thief = (type === 'rat' || type === 'crow') && random() < min(.6, .3 + S.wave * .05);
   scene.add(g); enemies.push(e); return e;
 }
 
@@ -376,7 +386,7 @@ const VEG = [
 const vegs = [];
 beds.forEach((b, i) => { const k = i % 5; for (let c = 0; c < 6; c++) for (const s of [-1, 1]) if (random() < .72) { const kind = random() < .8 ? VEG[k] : pick(VEG), m = mesh(kind.geo, vegMat, true, true); scene.add(m);
   vegs.push({ kind, m, hx: b.x - 2.5 + c, hz: b.z + s * .5 + rnd(-.1, .1), x: 0, z: 0, y: 0, hp: 0, alive: false, run: false, scare: 0, t: rnd(0, 9), size: rnd(.9, 1.25), grow: 0, tx: 0, tz: 0 }); } });
-function sprout(v) { v.alive = true; v.run = false; v.hp = 16; v.grow = 0; v.x = v.hx; v.z = v.hz; v.y = .3; v.m.visible = true; v.m.rotation.set(0, rnd(0, 6), 0); }
+function sprout(v) { v.alive = true; v.run = false; v.by = null; v.home = false; v.hp = 16; v.grow = 0; v.x = v.hx; v.z = v.hz; v.y = .3; v.m.visible = true; v.m.rotation.set(0, rnd(0, 6), 0); }
 
 /* ---------- particles ---------- */
 function points(n, additive) {
@@ -410,6 +420,7 @@ function hiss(ft, f0, f1, dur, vol, at = 0, q = .8) { if (!AC) return; const t =
 const sfx = {
   shot(p) { hiss('lowpass', 5200 * (.5 + p * .5), 300, .13, .5); tone('sine', 170, 42, .13, .6 * (.4 + p * .6)); hiss('highpass', 5000, 2500, .035, .22); }, pea() { tone('sine', 520, 1200, .06, .25); hiss('bandpass', 1500, 900, .04, .15); },
   bite(hit) { tone('square', 260, 90, .07, .2); hiss('bandpass', 2600, 700, .07, .6, 0, 2); if (hit) { tone('triangle', 120, 45, .16, .6, .04); hiss('lowpass', 1500, 250, .14, .7, .04); } },
+  grab() { tone('triangle', 700, 1300, .12, .2); tone('triangle', 1300, 900, .16, .2, .1); }, lost() { tone('sawtooth', 300, 110, .4, .13); }, saved() { [659, 880].forEach((f, i) => tone('triangle', f, f, .12, .2, i * .08)); },
   hit() { tone('square', 900, 500, .03, .06); }, die(T) { const k = T.r; tone('sawtooth', 620 / (k + .5), 120, .22, .16); hiss('lowpass', 900, 200, .18, .3); },
   veg() { const f = rnd(850, 1300); tone('triangle', f, f * 1.9, .1, .28); tone('triangle', f * 1.9, f * .45, .28, .25, .09); hiss('bandpass', 700, 180, .22, .8, 0, 2); tone('sawtooth', 220, 55, .4, .12, .05); },
   hurt() { tone('square', 150, 55, .18, .28); hiss('lowpass', 700, 200, .12, .5); }, block() { tone('triangle', 340, 210, .12, .4); tone('sine', 900, 700, .07, .14); }, caw() { for (const a of [0, .2]) { tone('sawtooth', 560, 380, .14, .06, a); hiss('bandpass', 1300, 900, .13, .16, a, 4); } },
@@ -418,15 +429,45 @@ let step = 0, nextT = 0; const BASS = [0, 0, 12, 0, 3, 0, 10, 7, 0, 0, 12, 0, 5,
 function music() { if (!AC || AC.state !== 'running' || mode !== 'play') return; const c = S.chaos, sp = 60 / (98 + c * 82) / 4; if (nextT < AC.currentTime) nextT = AC.currentTime + .05;
   while (nextT < AC.currentTime + .14) { const at = nextT - AC.currentTime, k = step % 16, tr = [0, 0, -4, -2][floor(step / 16) % 4]; tone('sawtooth', note(BASS[k] + tr), note(BASS[k] + tr), sp * .9, k % 2 && c < .15 ? 0.001 : .085, at); if (k % 4 === 0 || (c > .55 && k % 4 === 3)) tone('sine', 130, 40, .13, .42, at); if (k % 8 === 4) hiss('bandpass', 1900, 900, .1, .22, at); if (k % 2 === 0 || c > .3) hiss('highpass', 8000, 7000, .03, .07, at); if (c > .35 && k % 2 === 0) tone('square', note(BASS[(k * 5) % 16] + 36 + tr), note(BASS[(k * 5) % 16] + 36 + tr), .08, .02 + c * .03, at); step++; nextT += sp; } }
 
+/* ---------- upgrades ---------- */
+const UPS = {
+  spikes: ['Spiked shell', 'Anything that hits you gets hurt back.'], barrel: ['Extra barrel', 'Fires 25% faster.'], bite: ['Snapping jaws', 'Bites hit 60% harder and reach further.'],
+  legs: ['Fast legs', 'Walk and turn 15% quicker.'], peas: ['Exploding peas', 'With an empty gun, your peas blow up. Veg are safe from the blast.'], armour: ['Thicker shell', '30 more shell, and a full heal now.'],
+  green: ['Green fingers', 'Killing a veg by accident costs 4 less power.'], salad: ['Dandelion patch', 'Dandelions drop more often and heal more.'] };
+const U = {}; for (const k in UPS) U[k] = 0;
+const spikeM = (() => { const l = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + .35, x = cos(a), z = sin(a); l.push(['c', '#e9e2cf', [x * .66, .78, z * .84], [.06, .3, .06], [z * .95, 0, -x * .95]]); } const m = mesh(merge(l), metalMat); m.visible = false; body.add(m); return m; })();
+const barrelM = mesh(merge([['y', '#8d979c', [0, .15, -.5], [.036, .7, .036], [PI / 2, 0, 0]], ['y', '#c89b3c', [0, .15, -.86], [.056, .12, .056], [PI / 2, 0, 0]]]), metalMat); barrelM.visible = false; recoilG.add(barrelM);
+const maxShell = () => 100 + U.armour * 30, vegLeft = () => vegs.reduce((n, v) => n + (v.alive ? 1 : 0), 0);
+function showUps() { spikeM.visible = U.spikes > 0; spikeM.scale.setScalar(1 + max(0, U.spikes - 1) * .06); barrelM.visible = U.barrel > 0; }
+let offer = [];
+function openPick() {
+  mode = 'pick'; releaseAll(); document.exitPointerLock?.(); const n = vegLeft(), bonus = n * 10; S.score += bonus; S.gap = .3;
+  const left = Object.keys(UPS).filter(k => U[k] < 3); offer = []; while (offer.length < 3 && left.length) offer.push(left.splice(floor(random() * left.length), 1)[0]);
+  if (!offer.length) return choosePick(-1);
+  $('pickT').textContent = `Wave ${S.wave} cleared`; $('pickP').textContent = `${n} veg safe, ${bonus} bonus points.${S.lost ? ` ${S.lost} stolen so far.` : ''} Choose an upgrade.`; $('cards').textContent = '';
+  offer.forEach((k, i) => { const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span'), e = document.createElement('em'); t.textContent = UPS[k][0]; d.textContent = UPS[k][1]; e.textContent = `Level ${U[k] + 1} of 3`; b.append(t, d, e); b.disabled = true; b.onclick = () => choosePick(i); $('cards').append(b); });
+  setTimeout(() => { for (const b of $('cards').children) b.disabled = false; }, 650); // so a thumb still mashing Fire can't pick by accident
+  $('pick').hidden = false; $('hud').hidden = true;
+}
+function choosePick(i) { if (mode !== 'pick') return; const k = offer[i]; if (k) { U[k]++; if (k === 'armour') P.shell = maxShell(); showUps(); sfx.food(); } $('pick').hidden = true; $('hud').hidden = false; mode = 'play'; audioOn(); lock(); newWave(); }
+
+/* ---------- settings ---------- */
+const opt = { auto: false, vib: true, turn: 1 }; try { Object.assign(opt, JSON.parse(localStorage.getItem('hs-opts') || '{}')); } catch { }
+opt.turn = clamp(+opt.turn || 1, .5, 1.7);
+const buzz = p => { if (opt.vib && usingTouch) try { navigator.vibrate?.(p); } catch { } };
+$('auto').checked = !!opt.auto; $('vib').checked = !!opt.vib; $('turn').value = opt.turn; $('vibL').hidden = !coarse || !navigator.vibrate; $('autoL').hidden = !coarse;
+const opts = $('opts'); opts.addEventListener('input', () => { opt.auto = $('auto').checked; opt.vib = $('vib').checked; opt.turn = +$('turn').value; try { localStorage.setItem('hs-opts', JSON.stringify(opt)); } catch { } });
+
 /* ---------- state ---------- */
 const P = { bite: 0, biteCd: 0, gun: 0, gunP: 0, lock: null, manual: 0, x: 0, z: 10, y: 0, yaw: 0, aim: 0, pitch: -.02, vx: 0, vz: 0, walk: 0, duck: 0, ducking: false, stam: 1, shell: 100, power: 100, cd: 0, barrel: 0, recoil: 0, hurt: 0, flash: 0 };
 const S = { wave: 0, score: 0, veg: 0, chaos: 0, spawnLeft: 0, spawnT: 0, gap: 2, kills: 0, eagles: 0, shake: 0, nextBolt: 6, bolt: 0, regrow: 4, combo: 0, comboT: 0 };
+S.lost = 0; let vegInWay = false;
 let mode = 'title', best = 0, usingTouch = coarse; try { best = +localStorage.getItem('hs-best') || 0; } catch { }
 const keys = {}, inp = { bite: false, mx: 0, my: 0, fire: false, duck: false };
 function reset(sv) { enemies.splice(0).forEach(removeE); corpses.splice(0).forEach(removeE); foods.splice(0).forEach(f => scene.remove(f.m)); stones.forEach(s => s.m.visible = s.on = false);
   Object.assign(P, { bite: 0, biteCd: 0, gun: 0, gunP: 0, lock: null, manual: 0, x: 0, z: 10, yaw: 0, aim: 0, pitch: -.02, vx: 0, vz: 0, shell: 100, power: 100, stam: 1, hurt: 0, cd: 0, ducking: false }); Object.assign(S, { wave: 0, score: 0, veg: 0, spawnLeft: 0, gap: 1.2, kills: 0, eagles: 0, combo: 0 });
-  if (sv?.wave) { S.wave = max(0, (sv.wave | 0) - 1); S.score = sv.score | 0; S.veg = sv.veg | 0; P.shell = clamp(+sv.shell || 100, 20, 100); P.power = clamp(+sv.power || 0, 0, 100); }
-  S.chaos = 1 - exp(-S.veg / 13); vegs.forEach(sprout); }
+  if (sv?.wave) { S.wave = max(0, (sv.wave | 0) - 1); S.score = sv.score | 0; S.veg = sv.veg | 0; P.shell = clamp(+sv.shell || 100, 20, 190); P.power = clamp(+sv.power || 0, 0, 100); }
+  S.lost = sv?.lost | 0; for (const k in U) U[k] = clamp(sv?.ups?.[k] | 0, 0, 3); showUps(); S.chaos = 1 - exp(-S.veg / 13); vegs.forEach(sprout); }
 const removeE = e => { scene.remove(e.g); e.mat.dispose(); };
 let msgT = 0; function say(a, b = '', t = 2.4) { $('msg').children[0].textContent = a; $('msg').children[1].textContent = b; $('msg').className = 'on'; msgT = t; }
 const PR = V(); function pop(x, y, z, text, color) { PR.set(x, y, z).project(cam); if (PR.z > 1) return; const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; d.style.cssText = `color:${color};transform:translate(${(PR.x * .5 + .5) * innerWidth}px,${(-PR.y * .5 + .5) * innerHeight}px)`; $('pops').append(d); setTimeout(() => d.remove(), 1000); }
@@ -447,13 +488,13 @@ const gunYaw = e => atan2(P.x - e.x, P.z - e.z), PIV = 1.45;
 function clearShot(e) { A.set(P.x, P.y + PIV, P.z); B.set(e.x, eY(e), e.z).sub(A); const l = B.length(); B.divideScalar(l); return !solids.some(s => slab(A, B, s) < l); }
 function aimGun(dt) {
   P.manual = max(0, P.manual - dt); P.lock = null;
-  if (usingTouch && !P.manual) { let bs = 1e9; for (const e of enemies) { const d = hypot(e.x - P.x, e.z - P.z); const off = abs(angTo(P.aim, gunYaw(e))); if (d > 30 || off > (d < 4 ? .55 : .27)) continue; const q = d + off * 22 + (clearShot(e) ? 0 : 30); if (q < bs) { bs = q; P.lock = e; } } }
+  if (usingTouch && !P.manual) { let bs = 1e9; for (const e of enemies) { const d = hypot(e.x - P.x, e.z - P.z); const off = abs(angTo(P.aim, gunYaw(e))); if (d > 30 || off > (d < 4 ? .55 : .27)) continue; const q = d + off * 22 - (e.loot ? 5 : 0) + (clearShot(e) ? 0 : 30); if (q < bs) { bs = q; P.lock = e; } } }
   const e = P.lock, tp = e ? atan2(eY(e) - P.y - PIV, max(.5, hypot(e.x - P.x, e.z - P.z))) : P.pitch;
   if (usingTouch && !P.manual) { P.pitch = lerp(P.pitch, e ? clamp(tp * .5, -.3, .35) : -.02, 1 - exp(-2 * dt)); if (e && abs(inp.mx) < .3) P.aim += angTo(P.aim, gunYaw(e)) * (1 - exp(-3 * dt)); }
   P.gun = P.aim; P.gunP = usingTouch ? lerp(P.gunP, tp, 1 - exp(-14 * dt)) : tp;
 }
 function shoot() {
-  const p = P.power / 100, pea = P.power < 12; P.cd = lerp(.3, .095, p); P.barrel ^= p > .4 ? 1 : 0; P.recoil = 1; P.flash = pea ? 0 : .05; S.shake = max(S.shake, .05 + .1 * p);
+  const p = P.power / 100, pea = P.power < 12; P.cd = lerp(.3, .095, p) / (1 + U.barrel * .25); buzz(pea ? 4 : 9); P.barrel ^= p > .4 ? 1 : 0; P.recoil = 1; P.flash = pea ? 0 : .05; S.shake = max(S.shake, .05 + .1 * p);
   const L = P.lock; let from; if (L) { RO.set(P.x, P.y + PIV, P.z); RD.set(L.x, eY(L), L.z).sub(RO).normalize(); from = .3; } else { cam.getWorldPosition(RO); cam.getWorldDirection(RD); from = RO.distanceTo(A.set(P.x, 1.3, P.z)) * .85; }
   if (!L && trace(RO, RD, from).k !== 'enemy') { let bd = usingTouch ? .085 : .02, be; for (const e of enemies) { A.set(e.x, eY(e), e.z).sub(RO); const l = A.length(); if (l < from) continue; const an = A.angleTo(RD) - eR(e) * .8 / l; if (an < bd) { bd = an; be = e; } } for (const e of enemies) { const d = hypot(e.x - P.x, e.z - P.z); if (d < 3 && e.y < 2 && abs(angTo(P.gun, gunYaw(e))) < .5) { be = e; break; } } /* point blank: the gun dips to hit it */ if (be) RD.set(be.x, eY(be), be.z).sub(RO).normalize(); }
   const sp = lerp(.02, .007, p); RD.x += rnd(-sp, sp); RD.y += rnd(-sp, sp); RD.z += rnd(-sp, sp); RD.normalize();
@@ -461,50 +502,62 @@ function shoot() {
   const T = trs[trI = (trI + 1) % 24]; Object.assign(T, { l: 1, a: MZ.clone(), b: end.clone(), d: 0, L: MZ.distanceTo(end), pea }); trM.setColorAt(trI, pea ? COL.setRGB(.4, 3, .3) : COL.setRGB(6, 3.2, 1)); trM.instanceColor.needsUpdate = true;
   if (pea) sfx.pea(); else { sfx.shot(p); const f = flashes[P.barrel]; f.visible = true; f.rotation.z = rnd(0, 6); f.scale.setScalar(rnd(.75, 1.15) * lerp(.45, 1, p)); const k = A.copy(end).sub(MZ).normalize(); for (let i = 0; i < 4; i++) sparks.emit(MZ.x, MZ.y, MZ.z, k.x * rnd(5, 12) + rnd(-1.5, 1.5), k.y * 8 + rnd(-1, 2), k.z * rnd(5, 12) + rnd(-1.5, 1.5), .09, .18, '#ffb050', 1, 4); smoke.emit(MZ.x, MZ.y, MZ.z, k.x + rnd(-.2, .2), .5, k.z + rnd(-.2, .2), .25, .7, '#9a94a0', .16, 0, .9); debris(P.x + cos(P.gun) * .3, 1.5, P.z - sin(P.gun) * .3, '#e0a83a', 1, 1.8, .045, true); }
   const dmg = lerp(5, 13, p);
+  if (pea && U.peas && h.k) { const R = 1.5 + U.peas * .5; for (let i = 0; i < 12; i++) sparks.emit(end.x, end.y, end.z, rnd(-5, 5), rnd(0, 5), rnd(-5, 5), .16, .3, '#9dff5a', 1, 6); for (const e of [...enemies]) if (e !== h.hit && hypot(e.x - end.x, eY(e) - end.y, e.z - end.z) < R + e.T.r) hurtE(e, 9 * U.peas, V(e.x, eY(e), e.z)); if (h.k === 'enemy') h.hit.hp -= 9 * U.peas; }
   if (h.k === 'enemy') hurtE(h.hit, dmg, end); else if (h.k === 'veg') { const v = h.hit; v.hp -= 8; debris(end.x, end.y, end.z, v.kind.goo, 3, 2, .05); if (v.hp <= 0) killVeg(v); }
   else if (h.k) { for (let i = 0; i < 5; i++) sparks.emit(end.x, end.y, end.z, rnd(-2.5, 2.5), rnd(1, 4), rnd(-2.5, 2.5), .07, .3, h.k === 'wall' ? '#ffcf80' : '#c08a50', .9, 9); smoke.emit(end.x, end.y + .05, end.z, 0, .7, 0, .25, .6, '#8a7866', .3, 0, .9); if (h.k === 'ground' && random() < .3) decal(end.x, 0, end.z, '#0c0a09', .35); }
 }
 // Bite: hits everything close in front, knocks it back, interrupts attacks and never needs power
 function bite() {
   P.bite = 1; P.biteCd = .5; const fx = -sin(P.aim), fz = -cos(P.aim); let n = 0; P.vx += fx * 4; P.vz += fz * 4;
-  for (const e of [...enemies]) { const d = hypot(e.x - P.x, e.z - P.z); if (d > 2.1 + e.T.r || e.y > 2.6 || abs(angTo(P.aim, gunYaw(e))) > (d < 1.4 ? 1.3 : .85)) continue; n++;
+  for (const e of [...enemies]) { const d = hypot(e.x - P.x, e.z - P.z); if (d > 2.1 + U.bite * .3 + e.T.r || e.y > 2.6 || abs(angTo(P.aim, gunYaw(e))) > (d < 1.4 ? 1.3 : .85)) continue; n++;
     if (e.st === 'wind' || e.st === 'dash') { e.st = 'go'; e.y = 0; } else if (e.T.fly) { e.st = 'circle'; e.stT = 2.5; } e.cd = max(e.cd, .8); const k = (e.T.boss ? 3 : 15) / max(1, e.T.r * 1.6); e.kx = fx * k; e.kz = fz * k;
-    debris(e.x, eY(e), e.z, '#d8cfc0', 5, 3, .05); pop(e.x, eY(e) + .7, e.z, 'Chomp', '#fff'); const was = P.power; hurtE(e, 55, V(e.x, eY(e), e.z)); if (e.hp <= 0) { P.power = min(100, max(P.power, was) + 5); } }
-  sfx.bite(n > 0); S.shake = max(S.shake, n ? .38 : .1);
+    debris(e.x, eY(e), e.z, '#d8cfc0', 5, 3, .05); pop(e.x, eY(e) + .7, e.z, 'Chomp', '#fff'); const was = P.power; hurtE(e, 55 * (1 + U.bite * .6), V(e.x, eY(e), e.z)); if (e.hp <= 0) { P.power = min(100, max(P.power, was) + 5); } }
+  sfx.bite(n > 0); buzz(n ? 40 : 12); S.shake = max(S.shake, n ? .38 : .1);
 }
 function hurtE(e, d, at) { e.hp -= d; e.punch = 1; sfx.hit(); $('cross').classList.add('hit'); hitT = .09; for (let i = 0; i < 4; i++) sparks.emit(at.x, at.y, at.z, rnd(-3, 3), rnd(0, 4), rnd(-3, 3), .09, .25, '#ffdd90', 1, 8); if (e.hp <= 0) killE(e); }
 let hitT = 0;
-function killE(e) { enemies.splice(enemies.indexOf(e), 1); corpses.push(e); const a = atan2(e.x - P.x, e.z - P.z); e.vx = sin(a) * 4; e.vz = cos(a) * 4; e.vy = 4.5; e.l = 1.5; e.spin = rnd(-7, 7); S.kills++; S.combo++; S.comboT = 2.2; const pts = floor(e.T.pts * (1 + min(S.combo - 1, 10) * .1) * (1 + S.chaos)); S.score += pts; P.power = min(100, P.power + (e.T.boss ? 30 : e.type === 'badger' ? 6 : 1.5)); sfx.die(e.T); S.shake = max(S.shake, e.T.r * .25); pop(e.x, eY(e) + .5, e.z, `+${pts}`, '#ffd98a');
+function killE(e) { if (!enemies.includes(e)) return; enemies.splice(enemies.indexOf(e), 1); if (e.loot) { const v = e.loot; e.loot = null; v.by = null; v.run = v.home = true; v.tx = v.hx; v.tz = v.hz; S.score += 100; P.power = min(100, P.power + 4); pop(v.x, 1.7, v.z, 'Saved!', '#b7f07a'); sfx.saved(); } corpses.push(e); const a = atan2(e.x - P.x, e.z - P.z); e.vx = sin(a) * 4; e.vz = cos(a) * 4; e.vy = 4.5; e.l = 1.5; e.spin = rnd(-7, 7); S.kills++; S.combo++; S.comboT = 2.2; const pts = floor(e.T.pts * (1 + min(S.combo - 1, 10) * .1) * (1 + S.chaos)); S.score += pts; P.power = min(100, P.power + (e.T.boss ? 30 : e.type === 'badger' ? 6 : 1.5)); sfx.die(e.T); S.shake = max(S.shake, e.T.r * .25); pop(e.x, eY(e) + .5, e.z, `+${pts}`, '#ffd98a');
   for (let i = 0; i < 9; i++) smoke.emit(e.x, eY(e), e.z, rnd(-2, 2), rnd(0, 2), rnd(-2, 2), .5 * e.T.r + .2, .7, '#b9b2bd', .4, 0, 1.2); debris(e.x, eY(e), e.z, '#8f8578', 5, 3, .05);
-  if (random() < (P.shell < 40 ? .32 : .14) || e.T.boss) { const m = mesh(dandG, dandMat); m.position.set(clamp(e.x, -20, 20), 0, clamp(e.z, -20, 20)); m.scale.setScalar(1.5); scene.add(m); foods.push({ m, l: 14 }); } }
+  if (random() < (P.shell < 40 ? .32 : .14) + U.salad * .1 || e.T.boss) { const m = mesh(dandG, dandMat); m.position.set(clamp(e.x, -20, 20), 0, clamp(e.z, -20, 20)); m.scale.setScalar(1.5); scene.add(m); foods.push({ m, l: 14 }); } }
 const LINES = { 1: ['That was a vegetable', 'Your gun just got weaker'], 4: ['The veg are running', 'Try not to hit them'], 8: ["Storm's coming in", 'The patch is turning on you'], 13: ['Every fox heard that', 'Bigger packs, faster legs'], 18: ['Eagle overhead', 'It smells soup'], 26: ['Vegageddon', 'Nothing is calm any more'], 40: ['You monster', 'There may be no salad left'] };
-function killVeg(v) { v.alive = false; v.m.visible = false; const y = v.y + v.kind.cy * v.size; S.veg++; S.chaos = 1 - exp(-S.veg / 13); P.power = max(0, P.power - 14); sfx.veg(); S.shake = max(S.shake, .3); debris(v.x, y, v.z, v.kind.goo, 15, 4, .1); debris(v.x, y, v.z, '#5fa843', 4, 3.4, .07); decal(v.x, v.run ? 0 : .3, v.z, v.kind.goo, rnd(1.3, 1.9));
-  for (let i = 0; i < 12; i++) smoke.emit(v.x, y, v.z, rnd(-2.4, 2.4), rnd(0, 3), rnd(-2.4, 2.4), .3, .5, v.kind.goo, .5, 5, .8); pop(v.x, y + .4, v.z, '-14 power', '#ff6a4d'); bump('powerBar'); bump('chaosBar'); for (const w of vegs) if (hypot(w.x - v.x, w.z - v.z) < 5) w.scare = 1.6;
-  S.spawnLeft += S.veg > 12 ? 2 : 1; S.spawnT = min(S.spawnT, .15); const l = LINES[S.veg]; if (l) say(...l); if (S.veg >= 18 && S.veg % 14 === 4) spawn('eagle'); if (S.veg === 13) for (let i = 0; i < 4; i++) spawn('fox', i); }
-function hurtP(d, x, z) { const blocked = P.duck > .6; if (blocked) { sfx.block(); d *= .1; for (let i = 0; i < 6; i++) sparks.emit(P.x, .9, P.z, rnd(-4, 4), rnd(1, 4), rnd(-4, 4), .08, .3, '#ffe0a0', 1, 9); } else { d *= min(1, .5 + S.wave * .08 + S.chaos * .5); sfx.hurt(); P.hurt = 1; S.shake = max(S.shake, .35); bump('shellBar'); } P.shell -= d; if (P.shell <= 0 && mode === 'play') over(); }
+function killVeg(v) { v.alive = false; v.m.visible = false; const y = v.y + v.kind.cy * v.size; S.veg++; S.chaos = 1 - exp(-S.veg / 13); const cost = 14 - U.green * 4; if (v.by) { v.by.loot = null; v.by = null; } P.power = max(0, P.power - cost); sfx.veg(); S.shake = max(S.shake, .3); debris(v.x, y, v.z, v.kind.goo, 15, 4, .1); debris(v.x, y, v.z, '#5fa843', 4, 3.4, .07); decal(v.x, v.run ? 0 : .3, v.z, v.kind.goo, rnd(1.3, 1.9));
+  for (let i = 0; i < 12; i++) smoke.emit(v.x, y, v.z, rnd(-2.4, 2.4), rnd(0, 3), rnd(-2.4, 2.4), .3, .5, v.kind.goo, .5, 5, .8); pop(v.x, y + .4, v.z, `-${cost} power`, '#ff6a4d'); bump('powerBar'); bump('chaosBar'); for (const w of vegs) if (hypot(w.x - v.x, w.z - v.z) < 5) w.scare = 1.6;
+  S.spawnLeft += S.veg > 12 ? 2 : 1; S.spawnT = min(S.spawnT, .15); const l = LINES[S.veg]; if (l) say(...l); if (!vegLeft()) return over(true); if (S.veg >= 18 && S.veg % 14 === 4) spawn('eagle'); if (S.veg === 13) for (let i = 0; i < 4; i++) spawn('fox', i); }
+function hurtP(d, x, z) { const blocked = P.duck > .6; if (blocked) { sfx.block(); d *= .1; for (let i = 0; i < 6; i++) sparks.emit(P.x, .9, P.z, rnd(-4, 4), rnd(1, 4), rnd(-4, 4), .08, .3, '#ffe0a0', 1, 9); } else { d *= min(1, .5 + S.wave * .08 + S.chaos * .5); sfx.hurt(); buzz(60); P.hurt = 1; S.shake = max(S.shake, .35); bump('shellBar'); } P.shell -= d; if (U.spikes) { const a = enemies.find(e => e.x === x && e.z === z); if (a) hurtE(a, 22 * U.spikes, V(a.x, eY(a), a.z)); } if (P.shell <= 0 && mode === 'play') over(); }
 
 /* ---------- waves ---------- */
-function newWave() { S.wave++; S.spawnLeft = 6 + S.wave * 3 + floor(S.chaos * 14); S.spawnT = .4; vegs.forEach(v => { if (!v.alive) sprout(v); }); if (S.wave > 1) { P.shell = min(100, P.shell + 25); P.power = min(100, P.power + 25); } sfx.wave(); say(`Wave ${S.wave}`, { 1: 'Rats and crows. Mind the veg', 2: 'Foxes over the fence', 3: 'Raccoons throw things', 4: 'Badger on the way', 5: 'Eagle overhead' }[S.wave] || 'Shell and power topped up'); if (S.wave % 5 === 0) spawn('eagle'); }
+function newWave() { S.wave++; S.spawnLeft = 6 + S.wave * 3 + floor(S.chaos * 14); S.spawnT = .4; vegs.filter(v => !v.alive).slice(0, 3).forEach(sprout); if (S.wave > 1) { P.shell = min(maxShell(), P.shell + 25); P.power = min(100, P.power + 25); } S.gap = .9; sfx.wave(); say(`Wave ${S.wave}`, { 1: 'Stop the veg thieves', 2: 'Foxes over the fence', 3: 'Raccoons throw things', 4: 'Badger on the way', 5: 'Eagle overhead' }[S.wave] || 'Shell and power topped up'); if (S.wave % 5 === 0) spawn('eagle'); }
 function choose() { const w = S.wave, c = S.chaos, o = [['rat', 5], ['crow', 2.5 + c * 3], ['fox', w > 1 ? 2 + w * .4 + c * 3 : c * 2], ['raccoon', w > 2 ? 1.6 + c : 0], ['badger', w > 3 ? .8 + c : 0]]; let r = random() * o.reduce((s, a) => s + a[1], 0); for (const [n, k] of o) if ((r -= k) < 0) return n; return 'rat'; }
 
 /* ---------- simulation ---------- */
 function stepPlayer(dt) {
-  const kx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + inp.my; P.aim -= Math.sign(inp.mx) * max(0, abs(inp.mx) - .12) ** 1.4 * 3.8 * dt; P.aim += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 2.4 * dt; if (edge && !usingTouch && !document.pointerLockElement) P.aim -= edge * 2.6 * dt;
+  const kx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + inp.my; P.aim -= Math.sign(inp.mx) * max(0, abs(inp.mx) - .12) ** 1.4 * 3.8 * opt.turn * (1 + U.legs * .15) * dt; P.aim += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 2.4 * dt; if (edge && !usingTouch && !document.pointerLockElement) P.aim -= edge * 2.6 * dt;
   const want = (inp.duck || keys.ShiftLeft || keys.Space) && P.stam > (P.ducking ? 0 : .25); P.ducking = want; P.stam = clamp(P.stam + (want ? -dt / 3 : dt / 4)); P.duck = clamp(P.duck + (want ? 9 : -7) * dt);
-  const l = max(1, hypot(kx, ky)), bed = bedY(P.x, P.z), sp = 4.7 * (1 - P.duck) * (bed ? .6 : 1), sx = (kx * cos(P.aim) - ky * sin(P.aim)) / l, sz = (-kx * sin(P.aim) - ky * cos(P.aim)) / l; P.vx = lerp(P.vx, sx * sp, 1 - exp(-10 * dt)); P.vz = lerp(P.vz, sz * sp, 1 - exp(-10 * dt)); P.x += P.vx * dt; P.z += P.vz * dt; resolve(P, .7); P.y = lerp(P.y, bed, 1 - exp(-12 * dt));
+  const l = max(1, hypot(kx, ky)), bed = bedY(P.x, P.z), sp = 4.7 * (1 + U.legs * .15) * (1 - P.duck) * (bed ? .6 : 1), sx = (kx * cos(P.aim) - ky * sin(P.aim)) / l, sz = (-kx * sin(P.aim) - ky * cos(P.aim)) / l; P.vx = lerp(P.vx, sx * sp, 1 - exp(-10 * dt)); P.vz = lerp(P.vz, sz * sp, 1 - exp(-10 * dt)); P.x += P.vx * dt; P.z += P.vz * dt; resolve(P, .7); P.y = lerp(P.y, bed, 1 - exp(-12 * dt));
   const v = hypot(P.vx, P.vz); P.walk += (v + abs(angTo(P.yaw, P.aim)) * 6) * dt * 5.2; P.yaw += angTo(P.yaw, P.aim) * (1 - exp(-20 * dt));
-  aimGun(dt); P.bite = max(0, P.bite - dt * 3.6); P.biteCd -= dt; if ((inp.bite || keys.KeyE) && P.biteCd <= 0 && P.duck < .4) bite(); P.cd -= dt; if ((inp.fire || keys.KeyF) && P.cd <= 0 && P.duck < .4) shoot();
-  for (let i = foods.length; i--;) { const f = foods[i]; f.l -= dt; f.m.rotation.y += dt * 1.5; if (hypot(f.m.position.x - P.x, f.m.position.z - P.z) < 1.15) { P.shell = min(100, P.shell + 18); pop(P.x, 1.6, P.z, '+18 shell', '#b7f07a'); sfx.food(); f.l = 0; } if (f.l <= 0) { scene.remove(f.m); foods.splice(i, 1); } }
+  aimGun(dt); P.bite = max(0, P.bite - dt * 3.6); P.biteCd -= dt; if ((inp.bite || keys.KeyE) && P.biteCd <= 0 && P.duck < .4) bite(); P.cd -= dt; if ((inp.fire || keys.KeyF || (opt.auto && usingTouch && P.lock && !vegInWay && clearShot(P.lock))) && P.cd <= 0 && P.duck < .4) shoot();
+  for (let i = foods.length; i--;) { const f = foods[i]; f.l -= dt; f.m.rotation.y += dt * 1.5; if (hypot(f.m.position.x - P.x, f.m.position.z - P.z) < 1.15) { const hl = 18 + U.salad * 10; P.shell = min(maxShell(), P.shell + hl); pop(P.x, 1.6, P.z, `+${hl} shell`, '#b7f07a'); sfx.food(); f.l = 0; } if (f.l <= 0) { scene.remove(f.m); foods.splice(i, 1); } }
 }
+// Thieves ignore you, grab a veg and run for the fence. Beat them and the veg walks home.
+const arrows = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.ConeGeometry(.2, .42, 4), new THREE.MeshBasicMaterial({ color: 0xffb000 })); m.rotation.x = PI; m.visible = false; scene.add(m); return m; });
+function thiefGoal(e) {
+  if (e.loot) { if (e.T.fly) { const l = hypot(e.x, e.z) || 1; return [e.x / l * 40, 8, e.z / l * 40]; } return abs(e.x) > abs(e.z) ? [Math.sign(e.x) * 30, 0, e.z] : [e.x, 0, Math.sign(e.z || 1) * 30]; }
+  if (!e.tv || !e.tv.alive || e.tv.by) { let bd = 1e9; e.tv = null; for (const v of vegs) if (v.alive && !v.by && v.grow >= 1) { const d = hypot(v.x - e.x, v.z - e.z) + (enemies.some(o => o !== e && o.tv === v) ? 9 : 0); if (d < bd) { bd = d; e.tv = v; } } if (!e.tv) { e.thief = false; return null; } }
+  const v = e.tv; if (hypot(v.x - e.x, v.z - e.z) < .75 && abs(e.y - v.y) < 1.3) { e.loot = v; v.by = e; v.run = false; pop(v.x, 1.4, v.z, 'Stop thief!', '#ffd21c'); sfx.grab(); return thiefGoal(e); }
+  return [v.x, v.y + .75, v.z];
+}
+function stolen(e) { const v = e.loot; v.alive = false; v.by = null; v.m.visible = false; e.loot = null; enemies.splice(enemies.indexOf(e), 1); removeE(e); S.lost++; P.power = max(0, P.power - 8); sfx.lost(); bump('safe'); bump('powerBar'); if (S.lost === 1) say('Veg stolen', 'You lose power for each one. Chase the yellow arrows'); if (!vegLeft()) over(true); }
 function stepEnemies(dt) {
   const boost = 1 + S.chaos * .6;
   for (const e of [...enemies]) { const T = e.T; e.t += dt; e.cd -= dt; e.punch = max(0, e.punch - dt * 7); if (e.kx) { e.x += e.kx * dt; e.z += e.kz * dt; const k = exp(-6 * dt); e.kx *= k; e.kz *= k; if (abs(e.kx) + abs(e.kz) < .2) e.kx = 0; } let dx = P.x - e.x, dz = P.z - e.z, d = hypot(dx, dz) || 1, run = 0, sp = e.sp * boost * (e.kx && !T.boss ? .15 : 1);
     if (T.fly) { const R = T.boss ? 12 : 8.5, H = T.boss ? 7 : 4.2; e.stT -= dt; let tx, ty, tz;
-      if (e.st === 'circle') { e.ang += dt * sp / R * .8 * e.side; tx = P.x + cos(e.ang) * R; tz = P.z + sin(e.ang) * R; ty = H + sin(e.t * 1.7) * .7; if (e.stT < 0) { e.st = 'swoop'; e.stT = 3; if (T.boss) sfx.eagle(); else if (random() < .5) sfx.caw(); } } else { tx = P.x; ty = .95 + (T.boss ? .8 : 0); tz = P.z; sp *= 1.25; if (d < T.r + .6 && abs(e.y - ty) < 1.2) { hurtP(T.dmg, e.x, e.z); e.st = 'circle'; e.ang = atan2(-dz, -dx) + PI; e.stT = rnd(2.2, 4.5); } else if (e.stT < 0) { e.st = 'circle'; e.stT = 2; } }
+      const go = e.thief && thiefGoal(e); if (go) { [tx, ty, tz] = go; if (e.loot) { sp *= .55; if (hypot(e.x, e.z) > 27) { stolen(e); if (mode !== 'play') return; continue; } } } else if (e.st === 'circle') { e.ang += dt * sp / R * .8 * e.side; tx = P.x + cos(e.ang) * R; tz = P.z + sin(e.ang) * R; ty = H + sin(e.t * 1.7) * .7; if (e.stT < 0) { e.st = 'swoop'; e.stT = 3; if (T.boss) sfx.eagle(); else if (random() < .5) sfx.caw(); } } else { tx = P.x; ty = .95 + (T.boss ? .8 : 0); tz = P.z; sp *= 1.25; if (d < T.r + .6 && abs(e.y - ty) < 1.2) { hurtP(T.dmg, e.x, e.z); e.st = 'circle'; e.ang = atan2(-dz, -dx) + PI; e.stT = rnd(2.2, 4.5); } else if (e.stT < 0) { e.st = 'circle'; e.stT = 2; } }
       const vx = tx - e.x, vy = ty - e.y, vz = tz - e.z, q = hypot(vx, vy, vz) || 1, k = min(1, q) * sp / q; e.vx = lerp(e.vx || 0, vx * k, 1 - exp(-3.2 * dt)); e.vy = lerp(e.vy || 0, vy * k, 1 - exp(-4 * dt)); e.vz = lerp(e.vz || 0, vz * k, 1 - exp(-3.2 * dt)); e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; const ny = atan2(-e.vx, -e.vz), tn = angTo(e.yaw, ny); e.yaw += tn * (1 - exp(-6 * dt)); e.g.rotation.z = lerp(e.g.rotation.z, clamp(tn * 1.6, -.8, .8), .1); e.g.rotation.x = clamp(e.vy * .07, -.6, .5);
       const f = e.st === 'swoop' ? .25 + sin(e.t * 9) * .12 : sin(e.t * (T.boss ? 6 : 13)) * .65; e.legs[0].rotation.z = -f; e.legs[1].rotation.z = f;
     } else if (e.st === 'leap') { e.stT += dt / .85; const k = min(1, e.stT); e.x += e.dx * dt / .85; e.z += e.dz * dt / .85; e.y = sin(k * PI) * 3.4; if (k >= 1) { e.st = 'go'; e.y = 0; for (let i = 0; i < 5; i++) smoke.emit(e.x, .1, e.z, rnd(-1.5, 1.5), .6, rnd(-1.5, 1.5), .3, .5, '#8a7866', .35, 0, 1); } run = .5; }
-    else { let ax = dx / d, az = dz / d; const reach = T.r + .95, keep = e.type === 'raccoon' ? 8.5 : 0;
+    else if (e.st === 'out') { e.stT += dt / .8; e.x += e.dx * dt / .8; e.z += e.dz * dt / .8; e.y = sin(min(1, e.stT) * PI) * 3.4; run = .5; if (e.stT >= 1) { if (e.loot) { stolen(e); if (mode !== 'play') return; continue; } e.st = 'go'; } }
+    else { let thief = false; if (e.thief) { const go = thiefGoal(e); if (go) { thief = true; dx = go[0] - e.x; dz = go[2] - e.z; d = hypot(dx, dz) || 1; if (e.loot) { sp *= .8; if (max(abs(e.x), abs(e.z)) > 20.4) { e.st = 'out'; e.stT = 0; const q = abs(e.x) > abs(e.z); e.dx = q ? Math.sign(e.x) * 6 : 0; e.dz = q ? 0 : Math.sign(e.z) * 6; } } } }
+      let ax = dx / d, az = dz / d; const reach = thief ? -1 : T.r + .95, keep = e.type === 'raccoon' ? 8.5 : 0;
       if (keep) { if (d < keep - 1.5) { ax = -ax; az = -az; } else if (d < keep + 1.5) { const q = ax; ax = -az * e.side; az = q * e.side; sp *= .6; } if (e.cd < 0 && d < 15) { e.cd = rnd(1.8, 2.8) / boost; const s = stones.find(s => !s.on); if (s) { s.on = s.m.visible = true; s.p.set(e.x, .9, e.z); const t = clamp(d / 11, .45, 1.3); s.v.set((P.x + P.vx * t * .5 - e.x) / t, 4.9 * t, (P.z + P.vz * t * .5 - e.z) / t); e.punch = 1; } } }
       else if (e.st === 'wind') { sp = 0; e.stT -= dt; if (e.stT < 0) { if (d < reach + .5) hurtP(T.dmg, e.x, e.z); e.st = 'go'; e.cd = rnd(.7, 1.1) / boost; } } else if (d < reach) { sp *= .1; if (e.cd < 0) { e.st = 'wind'; e.stT = .28; } }
       else if (e.type === 'fox') { if (e.st === 'dash') { e.stT -= dt; sp *= 2.1; ax = e.dx; az = e.dz; e.y = sin(clamp(e.stT / .45) * PI) * .9; if (d < 1.4) { hurtP(T.dmg, e.x, e.z); e.stT = 0; e.cd = 1.4; } if (e.stT <= 0) { e.st = 'go'; } } else if (d < 5.2 && d > 3 && e.cd < 0) { e.st = 'dash'; e.stT = .45; e.dx = ax; e.dz = az; e.cd = 2; } else { const w = sin(e.t * 1.6) * .6 * e.side, q = ax; ax += -az * w; az += q * w; } }
@@ -516,9 +569,10 @@ function stepEnemies(dt) {
   for (let i = corpses.length; i--;) { const e = corpses[i]; e.l -= dt; e.vy -= 15 * dt; e.x += e.vx * dt; e.z += e.vz * dt; e.y += e.vy * dt; const f = e.T.r * .5; if (e.y < f && e.l > .4) { e.y = f; e.vy *= -.3; e.vx *= .8; e.vz *= .8; } e.g.position.set(e.x, e.l < .4 ? f - (0.4 - e.l) * 3.5 : e.y, e.z); e.g.rotation.z += angTo(e.g.rotation.z, PI) * min(1, 8 * dt); e.mat.emissive.setRGB(0, 0, 0); if (e.l <= 0) { removeE(e); corpses.splice(i, 1); } }
   for (const s of stones) if (s.on) { s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.m.position.copy(s.p); s.m.rotation.x += dt * 9; if (s.p.y < 1.2 && hypot(s.p.x - P.x, s.p.z - P.z) < .85) { hurtP(7, s.p.x, s.p.z); s.on = s.m.visible = false; } else if (s.p.y < .05) { s.on = s.m.visible = false; smoke.emit(s.p.x, .1, s.p.z, 0, .5, 0, .25, .4, '#8a7866', .4, 0, 1); } }
 }
-function stepVeg(dt) { let n = S.veg >= 4 ? floor(S.chaos * 22) : 0; S.regrow -= dt; if (S.regrow < 0) { S.regrow = 3.5; const d = vegs.filter(v => !v.alive); if (d.length > 6) sprout(pick(d)); }
-  for (const v of vegs) { if (!v.alive) continue; v.t += dt; v.grow = min(1, v.grow + dt * 1.6); v.scare = max(0, v.scare - dt); if (v.run) n--; else if (n > 0 && v.grow >= 1 && random() < dt * .5) { v.run = true; v.tx = v.x; v.tz = v.z; debris(v.x, .3, v.z, '#3a281b', 6, 2.4, .06); }
-    let hop = 0; if (v.run) { const x = v.tx - v.x, z = v.tz - v.z, d = hypot(x, z); if (d < .6) { v.tx = clamp(P.x + rnd(-9, 9), -19, 19); v.tz = clamp(P.z + rnd(-9, 9), -19, 19); } else { const s = (2.6 + S.chaos * 2.4) * dt; v.x += x / d * s; v.z += z / d * s; v.m.rotation.y += angTo(v.m.rotation.y, atan2(-x, -z)) * min(1, 8 * dt); const ox = v.x, oz = v.z; resolve(v, .35); if (abs(ox - v.x) + abs(oz - v.z) > .001) { v.tx = v.x + rnd(-6, 6); v.tz = v.z + rnd(-6, 6); } } hop = abs(sin(v.t * 11)) * .2; v.y = .26 * v.size + bedY(v.x, v.z) + hop; v.m.rotation.z = sin(v.t * 11) * .2; }
+function stepVeg(dt) { arrows.forEach(a => a.visible = false); let ai = 0; let n = S.veg >= 4 ? floor(S.chaos * 22) : 0; 
+  for (const v of vegs) { if (!v.alive) continue; v.t += dt; v.grow = min(1, v.grow + dt * 1.6); v.scare = max(0, v.scare - dt);
+    if (v.by) { const e = v.by, f = e.T.fly, o = f ? .1 : .85, s = v.size * .85; v.x = e.x - sin(e.yaw) * o; v.z = e.z - cos(e.yaw) * o; v.y = f ? e.y - .85 : e.y + .12; v.m.position.set(v.x, v.y, v.z); v.m.scale.setScalar(s); v.m.rotation.y += angTo(v.m.rotation.y, atan2(v.x - P.x, v.z - P.z)) * .2; v.m.rotation.z = sin(v.t * 24) * .25; const a = arrows[ai++]; if (a) { a.visible = true; a.position.set(e.x, e.y + 1.7 + sin(v.t * 6) * .12, e.z); a.rotation.y = v.t * 3; } continue; } if (v.run) n--; else if (n > 0 && v.grow >= 1 && random() < dt * .5) { v.run = true; v.tx = v.x; v.tz = v.z; debris(v.x, .3, v.z, '#3a281b', 6, 2.4, .06); }
+    let hop = 0; if (v.run) { const x = v.tx - v.x, z = v.tz - v.z, d = hypot(x, z); if (v.home) { v.tx = v.hx; v.tz = v.hz; } if (v.home && d < .5) { v.home = v.run = false; v.x = v.hx; v.z = v.hz; } else if (d < .6) { v.tx = clamp(P.x + rnd(-9, 9), -19, 19); v.tz = clamp(P.z + rnd(-9, 9), -19, 19); } else { const s = (2.6 + S.chaos * 2.4) * dt; v.x += x / d * s; v.z += z / d * s; v.m.rotation.y += angTo(v.m.rotation.y, atan2(-x, -z)) * min(1, 8 * dt); const ox = v.x, oz = v.z; resolve(v, .35); if (abs(ox - v.x) + abs(oz - v.z) > .001) { v.tx = v.x + rnd(-6, 6); v.tz = v.z + rnd(-6, 6); } } hop = abs(sin(v.t * 11)) * .2; v.y = .26 * v.size + bedY(v.x, v.z) + hop; v.m.rotation.z = sin(v.t * 11) * .2; }
     else { v.m.rotation.y += angTo(v.m.rotation.y, atan2(v.x - P.x, v.z - P.z)) * min(1, 2 * dt); hop = v.scare > 0 ? abs(sin(v.t * 16)) * .12 : 0; v.y = .3 + hop; v.m.rotation.z = v.scare > 0 ? sin(v.t * 30) * .12 : sin(v.t * 1.5) * .03; }
     const s = v.size * v.grow; v.m.position.set(v.x, v.y, v.z); v.m.scale.set(s * (1 + hop * .3), s * (1 - hop * .2), s); } }
 function stepFx(dt) {
@@ -545,9 +599,9 @@ function pose(dt, now) {
 const rc = $('radar').getContext('2d'), setBar = (id, v, t) => { const e = $(id); e.children[1].firstElementChild.style.transform = `scaleX(${clamp(v)})`; const m = e.querySelector('em'); if (m.textContent !== t) m.textContent = t; }; let hudT = 0;
 function hud(dt) { if ((msgT -= dt) < 0) $('msg').className = ''; if ((hitT -= dt) < 0) $('cross').classList.remove('hit'); $('hurt').style.opacity = max(P.hurt * .9, P.shell < 28 ? .35 : 0); if ((S.comboT -= dt) < 0) S.combo = 0; { const e = P.lock; let x = 0, y = 0, on = !e; if (e) { PR.set(e.x, eY(e), e.z).project(cam); on = PR.z < 1 && abs(PR.x) < 1 && abs(PR.y) < 1; x = PR.x * innerWidth / 2; y = -PR.y * innerHeight / 2; } $('cross').style.transform = `translate(${x}px,${y}px)`; $('cross').style.opacity = on ? 1 : 0; $('cross').classList.toggle('lock', !!e); }
   if ((hudT -= dt) > 0) return; hudT = .06;
-  setBar('shellBar', P.shell / 100, `${max(0, Math.ceil(P.shell))}`); setBar('powerBar', P.power / 100, P.power < 12 ? 'Peas!' : `${Math.round(P.power)}`); setBar('chaosBar', S.chaos, `${S.veg}`); $('leftN').textContent = S.spawnLeft + enemies.length; $('waveT').textContent = `Wave ${max(1, S.wave)}`; $('score').textContent = S.score.toLocaleString('en'); $('duck').style.opacity = .4 + P.stam * .6;
-  if (P.lock) { RO.set(P.x, P.y + PIV, P.z); RD.set(P.lock.x, eY(P.lock), P.lock.z).sub(RO).normalize(); } else { cam.getWorldPosition(RO); cam.getWorldDirection(RD); } $('cross').classList.toggle('veg', trace(RO, RD, P.lock ? .3 : 3.5).k === 'veg');
-  rc.clearRect(0, 0, 184, 184); rc.fillStyle = '#0d1526b0'; rc.beginPath(); rc.arc(92, 92, 90, 0, 7); rc.fill(); rc.fillStyle = '#ffffff18'; rc.beginPath(); rc.moveTo(92, 92); rc.arc(92, 92, 90, -PI / 2 - .5, -PI / 2 + .5); rc.fill(); const c = cos(P.aim), s = sin(P.aim), dot = (x, z, col, r) => { let a = x - P.x, b = z - P.z, u = (a * c - b * s) * 3.9, v = (a * s + b * c) * 3.9; const l = hypot(u, v); if (l > 82) { u *= 82 / l; v *= 82 / l; } rc.fillStyle = col; rc.beginPath(); rc.arc(92 + u, 92 + v, r, 0, 7); rc.fill(); }; for (const f of foods) dot(f.m.position.x, f.m.position.z, '#ffd21c', 6); for (const e of enemies) dot(e.x, e.z, '#ff4b33', e.T.boss ? 12 : e.type === 'badger' ? 8 : 5.5); rc.fillStyle = '#8fd14f'; rc.beginPath(); rc.moveTo(92, 82); rc.lineTo(100, 100); rc.lineTo(84, 100); rc.fill(); }
+  setBar('shellBar', P.shell / maxShell(), `${max(0, Math.ceil(P.shell))}`); setBar('powerBar', P.power / 100, P.power < 12 ? 'Peas!' : `${Math.round(P.power)}`); setBar('chaosBar', S.chaos, `${S.veg}`); $('leftN').textContent = S.spawnLeft + enemies.length; $('safe').textContent = `${vegLeft()} veg safe`; $('waveT').textContent = `Wave ${max(1, S.wave)}`; $('score').textContent = S.score.toLocaleString('en'); $('duck').style.opacity = .4 + P.stam * .6;
+  if (P.lock) { RO.set(P.x, P.y + PIV, P.z); RD.set(P.lock.x, eY(P.lock), P.lock.z).sub(RO).normalize(); } else { cam.getWorldPosition(RO); cam.getWorldDirection(RD); } $('cross').classList.toggle('veg', vegInWay = trace(RO, RD, P.lock ? .3 : 3.5).k === 'veg');
+  rc.clearRect(0, 0, 184, 184); rc.fillStyle = '#0d1526b0'; rc.beginPath(); rc.arc(92, 92, 90, 0, 7); rc.fill(); rc.fillStyle = '#ffffff18'; rc.beginPath(); rc.moveTo(92, 92); rc.arc(92, 92, 90, -PI / 2 - .5, -PI / 2 + .5); rc.fill(); const c = cos(P.aim), s = sin(P.aim), dot = (x, z, col, r) => { let a = x - P.x, b = z - P.z, u = (a * c - b * s) * 3.9, v = (a * s + b * c) * 3.9; const l = hypot(u, v); if (l > 82) { u *= 82 / l; v *= 82 / l; } rc.fillStyle = col; rc.beginPath(); rc.arc(92 + u, 92 + v, r, 0, 7); rc.fill(); }; for (const f of foods) dot(f.m.position.x, f.m.position.z, '#ffffff', 5); for (const e of enemies) dot(e.x, e.z, e.loot ? '#ffd21c' : '#ff4b33', e.loot ? 9 : e.T.boss ? 12 : e.type === 'badger' ? 8 : 5.5); rc.fillStyle = '#8fd14f'; rc.beginPath(); rc.moveTo(92, 82); rc.lineTo(100, 100); rc.lineTo(84, 100); rc.fill(); }
 
 /* ---------- renderer, quality, loop ---------- */
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(renderer, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .4, 1.25); comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
@@ -558,7 +612,7 @@ const Qs = [2, 1.7, 1.4, 1.15, .9]; let ql = 0, slow = 0, frames = 0;
 function size() { const w = innerWidth, h = innerHeight, r = min(devicePixelRatio || 1, Qs[ql]); renderer.setPixelRatio(r); renderer.setSize(w, h, false); comp.setPixelRatio(r); comp.setSize(w, h); crisp.uniforms.px.value.set(1 / (w * r), 1 / (h * r)); cam.aspect = w / h; cam.fov = w < h ? 74 : lerp(68, 58, clamp(w / h - 1)); cam.updateProjectionMatrix(); sparks.u.h.value = smoke.u.h.value = h * r / (2 * Math.tan(cam.fov * PI / 360)); if (mode === 'pause') comp.render(0); }
 addEventListener('resize', size); size();
 function adapt(ms) { slow += ms; if (++frames < 50) return; const a = slow / frames; slow = frames = 0; if (a > 25 && ql < Qs.length - 1) { ql++; if (ql > 1) bloom.enabled = false; if (ql > 2 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } size(); } }
-function sim(dt) { if (mode === 'play') { stepPlayer(dt); if (mode !== 'play') return; stepEnemies(dt); if (S.spawnLeft > 0) { S.spawnT -= dt; if (S.spawnT < 0 && enemies.length < min(28, 5 + S.wave + S.chaos * 17)) { spawn(choose()); S.spawnLeft--; S.spawnT = max(.16, 1.5 - S.wave * .08 - S.chaos * 1.15) * rnd(.6, 1.3); } } else if (!enemies.length && (S.gap -= dt) < 0) { S.gap = 3; newWave(); } } }
+function sim(dt) { if (mode === 'play') { stepPlayer(dt); if (mode !== 'play') return; stepEnemies(dt); if (S.spawnLeft > 0) { S.spawnT -= dt; if (S.spawnT < 0 && enemies.length < min(28, 5 + S.wave + S.chaos * 17)) { spawn(choose()); S.spawnLeft--; S.spawnT = max(.16, 1.5 - S.wave * .08 - S.chaos * 1.15) * rnd(.6, 1.3); } } else if (!enemies.length && (S.gap -= dt) < 0) { if (S.wave) openPick(); else { S.gap = .9; newWave(); } } } }
 let last = 0;
 function frame(t) { requestAnimationFrame(frame); const ms = t - last; last = t; if (document.hidden) return; if (mode === 'pause') { return; } const dt = min(.05, ms / 1000 || .016); if (ms < 200) adapt(ms); sim(dt); stepVeg(dt); stepFx(dt); pose(dt, t / 1000); if (mode === 'play') hud(dt); music(); comp.render(dt); }
 
@@ -566,27 +620,27 @@ function frame(t) { requestAnimationFrame(frame); const ms = t - last; last = t;
 function play(sv) { audioOn(); reset(sv); mode = 'play'; cam.clearViewOffset(); $('title').hidden = $('over').hidden = true; $('hud').hidden = false; $('touch').hidden = !usingTouch; lock(); }
 function lock() { if (!usingTouch) try { $('view').requestPointerLock?.()?.catch?.(() => { }); } catch { } }
 function releaseAll() { inp.mx = inp.my = 0; inp.fire = inp.duck = inp.bite = false; $('bite').classList.remove('on'); for (const k in keys) keys[k] = false; stickId = aimId = fireId = null; $('stick').hidden = true; $('fire').classList.remove('on'); $('duck').classList.remove('on'); }
-function pause() { if (mode !== 'play') return; mode = 'pause'; releaseAll(); $('overT').textContent = 'Paused'; $('overP').textContent = `Wave ${max(1, S.wave)}, ${S.score.toLocaleString('en')} points.`; $('again').textContent = 'Resume'; $('over').hidden = false; document.exitPointerLock?.(); }
-function over() { mode = 'over'; releaseAll(); sfx.over(); const rec = S.score > best; if (rec) { best = S.score; try { localStorage.setItem('hs-best', best); } catch { } } document.exitPointerLock?.(); $('overT').textContent = S.veg > 25 ? 'Death by salad' : 'Shell cracked'; $('overP').textContent = `You reached wave ${S.wave} with ${S.score.toLocaleString('en')} points${rec ? ', a new best' : ` (best ${best.toLocaleString('en')})`}. ${S.kills} predator${S.kills === 1 ? '' : 's'} beaten, ${S.veg} vegetable${S.veg === 1 ? '' : 's'} murdered.`; $('again').textContent = 'Play again'; $('over').hidden = false; $('hud').hidden = true; }
+function pause() { if (mode !== 'play') return; mode = 'pause'; releaseAll(); $('overP').after(opts); $('overT').textContent = 'Paused'; $('overP').textContent = `Wave ${max(1, S.wave)}, ${S.score.toLocaleString('en')} points.`; $('again').textContent = 'Resume'; $('over').hidden = false; document.exitPointerLock?.(); }
+function over(bare) { if (mode !== 'play') return; mode = 'over'; releaseAll(); sfx.over(); const rec = S.score > best; if (rec) { best = S.score; try { localStorage.setItem('hs-best', best); } catch { } } document.exitPointerLock?.(); $('over').classList.remove('paused'); opts.remove(); $('overT').textContent = bare === true ? 'No veg left' : S.veg > 25 ? 'Death by salad' : 'Shell cracked'; $('overP').textContent = `You reached wave ${S.wave} with ${S.score.toLocaleString('en')} points${rec ? ', a new best' : ` (best ${best.toLocaleString('en')})`}. ${S.kills} predator${S.kills === 1 ? '' : 's'} beaten, ${S.veg} vegetable${S.veg === 1 ? '' : 's'} murdered, ${S.lost} stolen.`; $('again').textContent = 'Play again'; $('over').hidden = false; $('hud').hidden = true; }
 $('again').onclick = () => { if (mode === 'pause') { mode = 'play'; $('over').hidden = true; audioOn(); lock(); } else play(); };
 $('pauseB').onclick = () => { $('pauseB').blur(); pause(); };
 const soundLabel = () => $('sound').textContent = muted ? 'Sound off' : 'Sound on'; soundLabel(); const toggleSound = () => { muted = !muted; try { localStorage.setItem('hs-mute', muted ? '1' : '0'); } catch { } if (AC) master.out.gain.value = muted ? 0 : .8; soundLabel(); }; $('sound').onclick = toggleSound;
-$('keys').textContent = coarse ? 'The gun points the way the tortoise faces. Left thumb: up and down to walk, left and right to turn. Hold Fire to shoot; drag on the right to aim finely. A red sight means veg is in the way. Bite anything close. Hide pulls you into your shell to block hits. Eat dandelions to heal.' : 'WASD to move, mouse to aim, click to fire, E to bite. Hold Shift or Space to hide in your shell. Eat dandelions to heal. P pauses, M mutes.';
+$('keys').textContent = coarse ? 'Left thumb walks and turns. Hold Fire to shoot, drag on the right to aim. Bite what gets close, Hide to block. A red sight means veg is in the way.' : 'WASD to move, mouse to aim, click to fire, E to bite. Hold Shift or Space to hide in your shell. Eat dandelions to heal. P pauses, M mutes.';
 let stickId = null, aimId = null, fireId = null, sx = 0, sy = 0, ax = 0, ay = 0, edge = 0; const look = (x, y, k) => { P.aim -= x * k; P.pitch = clamp(P.pitch - y * k, -.8, .6); }, view = $('view');
 function touchMode(on) { if (usingTouch !== on) { usingTouch = on; $('touch').hidden = !on; } }
 view.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { touchMode(false); if (e.button === 0) { inp.fire = true; if (!document.pointerLockElement) lock(); } if (e.button === 2) inp.duck = true; return; } touchMode(true); e.preventDefault(); if (e.clientX < innerWidth * .45 && stickId === null) { stickId = e.pointerId; sx = e.clientX; sy = e.clientY; $('stick').style.left = sx + 'px'; $('stick').style.top = sy + 'px'; $('stick').firstElementChild.style.transform = ''; $('stick').hidden = false; } else if (aimId === null) { aimId = e.pointerId; ax = e.clientX; ay = e.clientY; } });
-addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (document.pointerLockElement || e.target === view) look(e.movementX, e.movementY, .0024); const n = e.clientX / innerWidth * 2 - 1; edge = abs(n) > .8 ? Math.sign(n) * (abs(n) - .8) * 5 : 0; return; } if (e.pointerId === stickId) { let x = e.clientX - sx, y = e.clientY - sy; const l = hypot(x, y), m = 46; if (l > m) { x *= m / l; y *= m / l; } inp.mx = x / m; inp.my = -y / m; $('stick').firstElementChild.style.transform = `translate(${x}px,${y}px)`; } else if (e.pointerId === aimId || e.pointerId === fireId) { if (hypot(e.clientX - ax, e.clientY - ay) < (P.manual ? .1 : 7)) return; P.manual = 1.1; look(e.clientX - ax, e.clientY - ay, .0075); ax = e.clientX; ay = e.clientY; } });
+addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (document.pointerLockElement || e.target === view) look(e.movementX, e.movementY, .0024 * opt.turn); const n = e.clientX / innerWidth * 2 - 1; edge = abs(n) > .8 ? Math.sign(n) * (abs(n) - .8) * 5 : 0; return; } if (e.pointerId === stickId) { let x = e.clientX - sx, y = e.clientY - sy; const l = hypot(x, y), m = 46; if (l > m) { x *= m / l; y *= m / l; } inp.mx = x / m; inp.my = -y / m; $('stick').firstElementChild.style.transform = `translate(${x}px,${y}px)`; } else if (e.pointerId === aimId || e.pointerId === fireId) { if (hypot(e.clientX - ax, e.clientY - ay) < (P.manual ? .1 : 7)) return; P.manual = 1.1; look(e.clientX - ax, e.clientY - ay, .0075 * opt.turn); ax = e.clientX; ay = e.clientY; } });
 const up = e => { if (e.pointerType === 'mouse') { if (e.button === 2) inp.duck = false; else inp.fire = false; } if (e.pointerId === stickId) { stickId = null; inp.mx = inp.my = 0; $('stick').hidden = true; } if (e.pointerId === aimId) aimId = null; if (e.pointerId === fireId) { fireId = null; inp.fire = false; $('fire').classList.remove('on'); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); $('fire').releasePointerCapture?.(e.pointerId); fireId = e.pointerId; if (aimId === null) { ax = e.clientX; ay = e.clientY; } else aimId = null, ax = e.clientX, ay = e.clientY; inp.fire = true; $('fire').classList.add('on'); });
 for (const k of ['duck', 'bite']) { const d = $(k), off = () => { inp[k] = false; d.classList.remove('on'); }; d.addEventListener('pointerdown', e => { e.preventDefault(); inp[k] = true; d.classList.add('on'); }); for (const n of ['pointerup', 'pointercancel']) d.addEventListener(n, off); }
 addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('mouseleave', () => edge = 0);
-addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) toggleSound(); if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'play') pause(); else if (mode === 'pause' && e.code === 'KeyP') $('again').click(); return; } if (mode === 'play') { keys[e.code] = true; if (/Space|Arrow/.test(e.code)) e.preventDefault(); } }); addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('keydown', e => { if (mode === 'pick' && /^Digit[123]$/.test(e.code)) { $('cards').children[e.code[5] - 1]?.click(); return; } if (e.code === 'KeyM' && !e.repeat) toggleSound(); if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'play') pause(); else if (mode === 'pause' && e.code === 'KeyP') $('again').click(); return; } if (mode === 'play') { keys[e.code] = true; if (/Space|Arrow/.test(e.code)) e.preventDefault(); } }); addEventListener('keyup', e => keys[e.code] = false);
 let hadLock = false; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hadLock = true; else if (hadLock) { hadLock = false; pause(); } }); addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 /* ---------- boot ---------- */
-const hot = window.claude?.hot; hot?.snapshot?.(() => mode === 'play' || mode === 'pause' ? { wave: S.wave, score: S.score, veg: S.veg, shell: P.shell, power: P.power } : {});
+const hot = window.claude?.hot; hot?.snapshot?.(() => mode === 'play' || mode === 'pause' || mode === 'pick' ? { wave: S.wave, score: S.score, veg: S.veg, shell: P.shell, power: P.power, lost: S.lost, ups: { ...U } } : {});
 function boot(d) { const sv = d?.wave ? d : null; vegs.forEach(sprout); $('start').textContent = sv ? `Continue wave ${sv.wave | 0}` : 'Start'; $('start').disabled = false; $('start').onclick = () => play(sv); requestAnimationFrame(frame); }
-window.heavyShelling = { P, S, enemies, vegs, spawn, killVeg, inp, tick(dt) { sim(dt); stepVeg(dt); stepFx(dt); pose(dt, 0); cam.updateMatrixWorld(); }, keep: () => { Qs.fill(1); }, get mode() { return mode; } };
+window.heavyShelling = { P, S, enemies, vegs, U, opt, choosePick, spawn, killVeg, inp, tick(dt) { sim(dt); stepVeg(dt); stepFx(dt); pose(dt, 0); cam.updateMatrixWorld(); }, keep: () => { Qs.fill(1); }, get mode() { return mode; } };
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 </script>
 </body>
