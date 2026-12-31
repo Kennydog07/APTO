@@ -97,12 +97,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h1 class="out">Heavy Shelling</h1>
   <p>Fight off the predators and stop them stealing your veg. Don't shoot the veg yourself: it drains your gun and makes the garden angrier.</p>
   <p class="keys" id="keys"></p><div class="opts" id="opts"><label id="autoL"><input type="checkbox" id="auto">Auto-fire</label><label id="vibL"><input type="checkbox" id="vib">Vibration</label><label>Turn speed <input type="range" id="turn" min="0.5" max="1.7" step="0.1"></label></div>
-  <div class="row"><button class="go" id="start" disabled>Loading garden</button><button class="go alt" id="sound">Sound on</button></div>
+  <div class="row"><button class="go" id="start" disabled>Loading garden</button><button class="go alt" id="sound">Sound on</button><button class="go alt" id="share" hidden>Share</button></div>
 </div>
 <div class="screen" id="pick" hidden><h2 class="out" id="pickT"></h2><p id="pickP"></p><div class="cards" id="cards"></div></div>
 <div class="screen" id="over" hidden>
   <h2 class="out" id="overT"></h2><p id="overP"></p>
-  <div class="row"><button class="go" id="again">Play again</button></div>
+  <div class="row"><button class="go" id="again">Play again</button><button class="go alt" id="brag" hidden>Share score</button></div>
 </div>
 
 <script type="module">
@@ -623,9 +623,14 @@ function frame(t) { requestAnimationFrame(frame); const ms = t - last; last = t;
 function play(sv) { audioOn(); reset(sv); mode = 'play'; cam.clearViewOffset(); $('title').hidden = $('over').hidden = true; $('hud').hidden = false; $('touch').hidden = !usingTouch; lock(); }
 function lock() { if (!usingTouch) try { $('view').requestPointerLock?.()?.catch?.(() => { }); } catch { } }
 function releaseAll() { inp.mx = inp.my = 0; inp.fire = inp.duck = inp.bite = false; $('bite').classList.remove('on'); for (const k in keys) keys[k] = false; stickId = aimId = fireId = null; $('stick').hidden = true; $('fire').classList.remove('on'); $('duck').classList.remove('on'); }
-function pause() { if (mode !== 'play') return; mode = 'pause'; releaseAll(); $('overP').after(opts); $('overT').textContent = 'Paused'; $('overP').textContent = `Wave ${max(1, S.wave)}, ${S.score.toLocaleString('en')} points.`; $('again').textContent = 'Resume'; $('over').hidden = false; document.exitPointerLock?.(); }
-function over(bare) { if (mode !== 'play') return; mode = 'over'; releaseAll(); sfx.over(); const rec = S.score > best; if (rec) { best = S.score; try { localStorage.setItem('hs-best', best); } catch { } } document.exitPointerLock?.(); $('over').classList.remove('paused'); opts.remove(); $('overT').textContent = bare === true ? 'No veg left' : S.veg > 25 ? 'Death by salad' : 'Shell cracked'; $('overP').textContent = `You reached wave ${S.wave} with ${S.score.toLocaleString('en')} points${rec ? ', a new best' : ` (best ${best.toLocaleString('en')})`}. ${S.kills} predator${S.kills === 1 ? '' : 's'} beaten, ${S.veg} vegetable${S.veg === 1 ? '' : 's'} murdered, ${S.lost} stolen.`; $('again').textContent = 'Play again'; $('over').hidden = false; $('hud').hidden = true; }
+function pause() { if (mode !== 'play') return; mode = 'pause'; releaseAll(); $('overP').after(opts); $('overT').textContent = 'Paused'; $('brag').hidden = true; $('overP').textContent = `Wave ${max(1, S.wave)}, ${S.score.toLocaleString('en')} points.`; $('again').textContent = 'Resume'; $('over').hidden = false; document.exitPointerLock?.(); }
+function over(bare) { if (mode !== 'play') return; mode = 'over'; releaseAll(); sfx.over(); const rec = S.score > best; if (rec) { best = S.score; try { localStorage.setItem('hs-best', best); } catch { } } document.exitPointerLock?.(); $('over').classList.remove('paused'); opts.remove(); $('overT').textContent = bare === true ? 'No veg left' : S.veg > 25 ? 'Death by salad' : 'Shell cracked'; $('overP').textContent = `You reached wave ${S.wave} with ${S.score.toLocaleString('en')} points${rec ? ', a new best' : ` (best ${best.toLocaleString('en')})`}. ${S.kills} predator${S.kills === 1 ? '' : 's'} beaten, ${S.veg} vegetable${S.veg === 1 ? '' : 's'} murdered, ${S.lost} stolen.`; $('again').textContent = 'Play again'; $('brag').hidden = !canShare; $('over').hidden = false; $('hud').hidden = true; }
 $('again').onclick = () => { if (mode === 'pause') { mode = 'play'; $('over').hidden = true; audioOn(); lock(); } else play(); };
+// Sharing needs a public web address, so the buttons stay hidden inside claude.ai, the Android app and local files
+const canShare = /^https?:$/.test(location.protocol) && !/claude|androidplatform|localhost/.test(location.hostname) && self === top;
+async function share(btn, text) { const url = location.origin + location.pathname, was = btn.textContent; try { if (navigator.share) return void await navigator.share({ title: 'Heavy Shelling', text, url }); await navigator.clipboard.writeText(`${text} ${url}`); btn.textContent = 'Link copied'; } catch (e) { if (e.name === 'AbortError') return; btn.textContent = "Couldn't share"; } setTimeout(() => btn.textContent = was, 1800); }
+$('share').hidden = !canShare; $('share').onclick = () => share($('share'), "I'm a tortoise with a gun on my shell. Come and play Heavy Shelling:");
+$('brag').onclick = () => share($('brag'), `I scored ${S.score.toLocaleString('en')} and reached wave ${S.wave} as a gun-toting tortoise. Beat that:`);
 $('pauseB').onclick = () => { $('pauseB').blur(); pause(); };
 const soundLabel = () => $('sound').textContent = muted ? 'Sound off' : 'Sound on'; soundLabel(); const toggleSound = () => { muted = !muted; try { localStorage.setItem('hs-mute', muted ? '1' : '0'); } catch { } if (AC) master.out.gain.value = muted ? 0 : .8; soundLabel(); }; $('sound').onclick = toggleSound;
 $('keys').textContent = coarse ? 'Left thumb walks and turns. Hold Fire to shoot, drag on the right to aim. Bite what gets close, Hide to block. A red sight means veg is in the way.' : 'WASD to move, mouse to aim, click to fire, E to bite. Hold Shift or Space to hide in your shell. Eat dandelions to heal. P pauses, M mutes.';
